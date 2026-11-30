@@ -74,14 +74,11 @@ function mountDragGhost(card, event) {
   const offsetX = event.clientX - rect.left
   const offsetY = event.clientY - rect.top
   clone.style.transformOrigin = `${offsetX}px ${offsetY}px`
-  const pin = document.createElement('span')
-  pin.className = 'card-pivot'
-  host.append(clone, pin)
+  host.appendChild(clone)
   document.body.appendChild(host)
   const ghost = {
     host,
     clone,
-    pin,
     offsetX,
     offsetY,
     x: event.clientX,
@@ -103,7 +100,6 @@ function paintDragGhost(ghost) {
   const x = ghost.x - ghost.offsetX
   const y = ghost.y - ghost.offsetY
   ghost.clone.style.transform = `translate(${x}px, ${y}px) rotate(${ghost.angle}deg)`
-  ghost.pin.style.transform = `translate(${ghost.x}px, ${ghost.y}px)`
 }
 
 function stepDragGhost(ghost, time) {
@@ -127,10 +123,14 @@ function moveDragGhost(ghost, event) {
   ghost.y = event.clientY
 }
 
-function clearDragGhost(ghost) {
-  if (!ghost) return
-  cancelAnimationFrame(ghost.frame)
-  ghost.host.remove()
+function releaseDrag(drag) {
+  if (!drag) return
+  window.removeEventListener('pointermove', drag.move)
+  window.removeEventListener('pointerup', drag.finish)
+  window.removeEventListener('pointercancel', drag.finish)
+  if (!drag.ghost) return
+  cancelAnimationFrame(drag.ghost.frame)
+  drag.ghost.host.remove()
 }
 
 function columnsWithSlot(columns, draggingId, drop) {
@@ -204,7 +204,11 @@ export function Board() {
   const dragRef = useRef(null)
   const boardRef = useRef(null)
 
-  useEffect(() => () => clearDragGhost(dragRef.current?.ghost), [])
+  useEffect(() => () => {
+    const drag = dragRef.current
+    dragRef.current = null
+    releaseDrag(drag)
+  }, [])
   const spots = useRef(new Map())
   const loadGen = useRef(0)
   const { busy, done, mark, run } = useFeedback()
@@ -424,13 +428,27 @@ export function Board() {
     event.preventDefault()
     const card = event.currentTarget.closest('article')
     if (!card) return
-    event.currentTarget.setPointerCapture(event.pointerId)
-    dragRef.current = {
+    const pointerId = event.pointerId
+    const move = (pointerEvent) => {
+      if (pointerEvent.pointerId !== pointerId) return
+      trackDrag(pointerEvent)
+    }
+    const finish = (pointerEvent) => {
+      if (pointerEvent.pointerId !== pointerId) return
+      endDrag()
+    }
+    const drag = {
       id: ticket.id,
       statusId: ticket.status_id,
       over: null,
       ghost: mountDragGhost(card, event),
+      move,
+      finish,
     }
+    dragRef.current = drag
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
     setDraggingId(ticket.id)
     setDrop(null)
   }
@@ -496,7 +514,7 @@ export function Board() {
   function endDrag() {
     const drag = dragRef.current
     dragRef.current = null
-    clearDragGhost(drag?.ghost)
+    releaseDrag(drag)
     setDraggingId('')
     setDrop(null)
     const over = drag?.over
@@ -898,9 +916,6 @@ export function Board() {
                       aria-label="Arrastrar"
                       disabled={Boolean(busy) || isParent}
                       onPointerDown={(event) => startDrag(event, ticket)}
-                      onPointerMove={trackDrag}
-                      onPointerUp={endDrag}
-                      onPointerCancel={endDrag}
                     >
                       <Grip />
                     </button>
@@ -1012,8 +1027,8 @@ function Arrow({ up = false }) {
 
 function Grip() {
   return (
-    <svg width="10" height="14" viewBox="0 0 10 14" aria-hidden="true">
-      <path d="M1 3 H9 M1 7 H9 M1 11 H9" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3 5 H15 M3 9 H15 M3 13 H15" fill="none" stroke="currentColor" strokeWidth="1.8" />
     </svg>
   )
 }

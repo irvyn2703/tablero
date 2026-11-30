@@ -298,19 +298,6 @@ button.dispatch-cell.is-open { box-shadow: inset 2px 0 0 var(--brass); }
   will-change: transform;
 }
 
-.card-pivot {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0.7rem;
-  height: 0.7rem;
-  margin: -0.35rem 0 0 -0.35rem;
-  border: 2px solid var(--paper);
-  border-radius: 50%;
-  background: var(--brass);
-  box-shadow: 0 0 0 1px var(--brass);
-}
-
 .card.is-settling { animation: card-settle 0.7s ease-out; }
 
 @keyframes card-settle {
@@ -348,7 +335,14 @@ button.dispatch-cell.is-open { box-shadow: inset 2px 0 0 var(--brass); }
   background: var(--paper-deep);
 }
 
-.grip { cursor: grab; touch-action: none; }
+.card-order .grip {
+  width: 2.7rem;
+  height: 2.35rem;
+  color: var(--ink);
+  background: var(--paper-deep);
+  cursor: grab;
+  touch-action: none;
+}
 
 .grip:active { cursor: grabbing; }
 .card-delete { width: 100%; margin-top: 0.55rem; }
@@ -501,6 +495,7 @@ button.dispatch-cell.is-open { box-shadow: inset 2px 0 0 var(--brass); }
 
 @media (max-width: 860px) {
   .card-order .btn { width: 2.5rem; height: 2.35rem; min-height: 0; }
+  .card-order .grip { width: 3.4rem; height: 2.8rem; }
   .dispatch-cell { min-height: 2.6rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
   .board {
     grid-auto-columns: minmax(15.5rem, calc(100% - 1.75rem));
