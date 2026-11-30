@@ -104,7 +104,7 @@ function paintDragGhost(ghost) {
 }
 
 function stepDragGhost(ghost, time) {
-  if (!ghost.host.isConnected) return
+  if (!ghost.host.isConnected || ghost.flying) return
   const dt = Math.min((time - ghost.lastTime) / 1000, 0.032)
   ghost.lastTime = time
   const stepX = ghost.x - ghost.lastX
@@ -126,8 +126,11 @@ function moveDragGhost(ghost, event) {
   ghost.y = event.clientY
 }
 
+const SLOT_HOLD = 500
+
 function releaseDrag(drag) {
   if (!drag) return
+  window.clearTimeout(drag.backTimer)
   window.removeEventListener('pointermove', drag.move)
   window.removeEventListener('pointerup', drag.finish)
   window.removeEventListener('pointercancel', drag.finish)
@@ -205,12 +208,16 @@ export function Board() {
   const [categoryName, setCategoryName] = useState('')
   const [query, setQuery] = useState('')
   const dragRef = useRef(null)
+  const homeGhostRef = useRef(null)
   const boardRef = useRef(null)
 
   useEffect(() => () => {
     const drag = dragRef.current
     dragRef.current = null
     releaseDrag(drag)
+    const flying = homeGhostRef.current
+    homeGhostRef.current = null
+    flying?.host.remove()
   }, [])
   const spots = useRef(new Map())
   const loadGen = useRef(0)
@@ -448,6 +455,8 @@ export function Board() {
       id: ticket.id,
       statusId: ticket.status_id,
       over: null,
+      away: false,
+      backTimer: 0,
       ghost: mountDragGhost(card, event),
       move,
       finish,
@@ -502,12 +511,7 @@ export function Board() {
     return { statusId, targetId: lastMounted, before: false }
   }
 
-  function trackDrag(event) {
-    const drag = dragRef.current
-    if (!drag) return
-    if (drag.ghost) moveDragGhost(drag.ghost, event)
-    const next = dropTarget(event, drag)
-    drag.over = next
+  function rememberDrop(next) {
     setDrop((current) => {
       if (
         current?.statusId === next?.statusId
@@ -518,14 +522,81 @@ export function Board() {
     })
   }
 
+  function trackDrag(event) {
+    const drag = dragRef.current
+    if (!drag) return
+    if (drag.ghost) moveDragGhost(drag.ghost, event)
+    const next = dropTarget(event, drag)
+    if (next) {
+      window.clearTimeout(drag.backTimer)
+      drag.backTimer = 0
+      drag.away = false
+      drag.over = next
+      rememberDrop(next)
+      return
+    }
+    drag.away = true
+    if (drag.backTimer || !drag.over) return
+    drag.backTimer = window.setTimeout(() => {
+      const current = dragRef.current
+      if (!current || current !== drag) return
+      current.backTimer = 0
+      current.over = null
+      rememberDrop(null)
+    }, SLOT_HOLD)
+  }
+
+  function flyGhostHome(ghost, cardId) {
+    if (!ghost) {
+      setDraggingId('')
+      return
+    }
+    cancelAnimationFrame(ghost.frame)
+    ghost.flying = true
+    homeGhostRef.current = ghost
+    requestAnimationFrame(() => {
+      const card = boardRef.current?.querySelector(`[data-ticket="${cardId}"]`)
+      const rect = card?.getBoundingClientRect()
+      if (!rect || !ghost.host.isConnected) {
+        ghost.host.remove()
+        if (homeGhostRef.current === ghost) homeGhostRef.current = null
+        setDraggingId('')
+        return
+      }
+      const from = getComputedStyle(ghost.clone).transform
+      const to = `translate(${rect.left}px, ${rect.top}px) rotate(0deg)`
+      ghost.clone.style.transform = to
+      const animation = ghost.clone.animate(
+        [{ transform: from === 'none' ? to : from }, { transform: to }],
+        { duration: ghost.reduce ? 0 : 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      )
+      animation.finished.finally(() => {
+        ghost.host.remove()
+        if (homeGhostRef.current !== ghost) return
+        homeGhostRef.current = null
+        setDraggingId('')
+      })
+    })
+  }
+
   function endDrag() {
     const drag = dragRef.current
+    if (!drag) return
     dragRef.current = null
-    releaseDrag(drag)
+    window.clearTimeout(drag.backTimer)
+    window.removeEventListener('pointermove', drag.move)
+    window.removeEventListener('pointerup', drag.finish)
+    window.removeEventListener('pointercancel', drag.finish)
+    const over = drag.away ? null : drag.over
+    if (!over) {
+      setDrop(null)
+      flyGhostHome(drag.ghost, drag.id)
+      return
+    }
+    cancelAnimationFrame(drag.ghost?.frame)
+    drag.ghost?.host.remove()
     setDraggingId('')
     setDrop(null)
-    const over = drag?.over
-    if (!over) return
     if (over.statusId === drag.statusId) {
       if (over.targetId && !slotUnchanged(drag.id, over)) place(drag.id, over.targetId, over.before)
       return
