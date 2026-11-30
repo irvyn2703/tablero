@@ -111,10 +111,10 @@ function stepDragGhost(ghost, time) {
   const sample = dt > 0 ? stepX / dt : 0
   ghost.lastX = ghost.x
   if (!ghost.reduce) {
-    ghost.vx += (sample - ghost.vx) * (1 - Math.exp(-dt * 8))
-    ghost.travel = (ghost.travel + stepX) * Math.exp(-dt * 2.4)
-    const lean = Math.max(-18, Math.min(18, ghost.vx * 0.024 + ghost.travel * 0.04))
-    ghost.spin += (110 * (lean - ghost.angle) - 8 * ghost.spin) * dt
+    ghost.vx += (sample - ghost.vx) * (1 - Math.exp(-dt * 14))
+    ghost.travel = ghost.travel * Math.exp(-dt * 12) + stepX
+    const lean = Math.max(-18, Math.min(18, ghost.vx * 0.02 + ghost.travel * 0.05))
+    ghost.spin += (260 * (lean - ghost.angle) - 30 * ghost.spin) * dt
     ghost.angle += ghost.spin * dt
   }
   paintDragGhost(ghost)
