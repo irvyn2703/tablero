@@ -24,7 +24,7 @@ export function SprintForm() {
   useEffect(() => {
     let alive = true
     Promise.all([
-      supabase.from('objectives').select('id, name').eq('company_id', companyId).order('name'),
+      supabase.from('objectives').select('id, name, category_id').eq('company_id', companyId).order('name'),
       supabase.from('categories').select('id, name').eq('company_id', companyId).order('name'),
       sprintId
         ? supabase.from('sprints').select('id, name, starts_on, ends_on, objective_id').eq('id', sprintId).eq('company_id', companyId).maybeSingle()
@@ -40,18 +40,31 @@ export function SprintForm() {
         setError('No está ese sprint.')
         return
       }
-      setObjectives(objectiveRes.data ?? [])
+      const loaded = objectiveRes.data ?? []
+      setObjectives(loaded)
       setCategories(categoryRes.data ?? [])
       if (sprintRes.data) {
         setName(sprintRes.data.name)
         setStarts(sprintRes.data.starts_on)
         setEnds(sprintRes.data.ends_on)
-        setObjectiveId(sprintRes.data.objective_id || '')
+        fillObjective(sprintRes.data.objective_id || '', loaded)
       }
       setReady(true)
     })
     return () => { alive = false }
   }, [companyId, sprintId])
+
+  function fillObjective(id, list = objectives) {
+    setObjectiveId(id)
+    if (!id || id === 'new') {
+      setObjectiveName('')
+      setCategoryId('')
+      return
+    }
+    const found = list.find((item) => item.id === id)
+    setObjectiveName(found?.name || '')
+    setCategoryId(found?.category_id || '')
+  }
 
   async function saveSprint(event) {
     event.preventDefault()
@@ -59,22 +72,43 @@ export function SprintForm() {
     await run('save', async () => {
       setError('')
       let nextObjective = objectiveId || null
-      if (objectiveId === 'new') {
+      if (objectiveId) {
         const trimmed = objectiveName.trim()
         if (!trimmed) {
           setError('El objetivo lleva nombre.')
           return false
         }
-        const { data: created, error: objectiveError } = await supabase.from('objectives').insert({
-          company_id: companyId,
-          name: trimmed,
-          category_id: categoryId || null,
-        }).select('id').single()
-        if (objectiveError) {
-          setError(objectiveError.code === '23505' ? 'Ya existe ese objetivo.' : messageFrom(objectiveError))
+        if (trimmed.length > 80) {
+          setError('El objetivo cabe en 80 caracteres.')
           return false
         }
-        nextObjective = created.id
+        const category = categoryId || null
+        if (objectiveId === 'new') {
+          const { data: created, error: objectiveError } = await supabase.from('objectives').insert({
+            company_id: companyId,
+            name: trimmed,
+            category_id: category,
+          }).select('id').single()
+          if (objectiveError) {
+            setError(objectiveError.code === '23505' ? 'Ya existe ese objetivo.' : messageFrom(objectiveError))
+            return false
+          }
+          nextObjective = created.id
+        } else {
+          const current = objectives.find((item) => item.id === objectiveId)
+          const sameName = current?.name === trimmed
+          const sameCategory = (current?.category_id || null) === category
+          if (!sameName || !sameCategory) {
+            const { error: objectiveError } = await supabase.from('objectives').update({
+              name: trimmed,
+              category_id: category,
+            }).eq('id', objectiveId).eq('company_id', companyId)
+            if (objectiveError) {
+              setError(objectiveError.code === '23505' ? 'Ya existe ese objetivo.' : messageFrom(objectiveError))
+              return false
+            }
+          }
+        }
       }
       const payload = { name, starts_on: starts, ends_on: ends, objective_id: nextObjective }
       const query = sprintId
@@ -138,7 +172,7 @@ export function SprintForm() {
             </label>
             <label className="field">
               <span>Objetivo</span>
-              <select value={objectiveId} onChange={(event) => setObjectiveId(event.target.value)}>
+              <select value={objectiveId} onChange={(event) => fillObjective(event.target.value)}>
                 <option value="">Sin objetivo</option>
                 {objectives.map((objective) => (
                   <option key={objective.id} value={objective.id}>{objective.name}</option>
@@ -146,11 +180,16 @@ export function SprintForm() {
                 <option value="new">Nuevo objetivo</option>
               </select>
             </label>
-            {objectiveId === 'new' && (
+            {objectiveId && (
               <>
                 <label className="field">
                   <span>Nombre del objetivo</span>
-                  <input value={objectiveName} onChange={(event) => setObjectiveName(event.target.value)} required />
+                  <input
+                    value={objectiveName}
+                    maxLength={80}
+                    onChange={(event) => setObjectiveName(event.target.value)}
+                    required
+                  />
                 </label>
                 <label className="field">
                   <span>Categoría</span>
