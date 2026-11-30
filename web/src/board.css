@@ -287,6 +287,7 @@ button.dispatch-cell.is-open { box-shadow: inset 2px 0 0 var(--brass); }
   margin: 0;
   opacity: 1;
   box-shadow: 0 16px 36px color-mix(in srgb, var(--ink) 24%, transparent);
+  will-change: transform;
 }
 
 .card.is-settling { animation: card-settle 0.7s ease-out; }

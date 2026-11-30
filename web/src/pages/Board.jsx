@@ -73,18 +73,60 @@ function mountDragGhost(card, event) {
   clone.style.width = `${rect.width}px`
   const offsetX = event.clientX - rect.left
   const offsetY = event.clientY - rect.top
-  clone.style.transform = `translate(${rect.left}px, ${rect.top}px)`
+  clone.style.transformOrigin = `${offsetX}px ${offsetY}px`
   host.appendChild(clone)
   document.body.appendChild(host)
-  return { host, clone, offsetX, offsetY }
+  const ghost = {
+    host,
+    clone,
+    offsetX,
+    offsetY,
+    x: event.clientX,
+    y: event.clientY,
+    lastX: event.clientX,
+    vx: 0,
+    angle: 0,
+    spin: 0,
+    lastTime: performance.now(),
+    frame: 0,
+    reduce: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  }
+  paintDragGhost(ghost)
+  ghost.frame = requestAnimationFrame((time) => stepDragGhost(ghost, time))
+  return ghost
+}
+
+function paintDragGhost(ghost) {
+  const x = ghost.x - ghost.offsetX
+  const y = ghost.y - ghost.offsetY
+  ghost.clone.style.transform = `translate(${x}px, ${y}px) rotate(${ghost.angle}deg)`
+}
+
+function stepDragGhost(ghost, time) {
+  if (!ghost.host.isConnected) return
+  const dt = Math.min((time - ghost.lastTime) / 1000, 0.032)
+  ghost.lastTime = time
+  const sample = dt > 0 ? (ghost.x - ghost.lastX) / dt : 0
+  ghost.lastX = ghost.x
+  if (!ghost.reduce) {
+    ghost.vx += (sample - ghost.vx) * (1 - Math.exp(-dt * 10))
+    const lean = Math.max(-7, Math.min(7, -ghost.vx * 0.014))
+    ghost.spin += (170 * (lean - ghost.angle) - 13 * ghost.spin) * dt
+    ghost.angle += ghost.spin * dt
+  }
+  paintDragGhost(ghost)
+  ghost.frame = requestAnimationFrame((next) => stepDragGhost(ghost, next))
 }
 
 function moveDragGhost(ghost, event) {
-  ghost.clone.style.transform = `translate(${event.clientX - ghost.offsetX}px, ${event.clientY - ghost.offsetY}px)`
+  ghost.x = event.clientX
+  ghost.y = event.clientY
 }
 
 function clearDragGhost(ghost) {
-  ghost?.host.remove()
+  if (!ghost) return
+  cancelAnimationFrame(ghost.frame)
+  ghost.host.remove()
 }
 
 export function Board() {
