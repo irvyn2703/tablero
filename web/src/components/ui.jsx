@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { estimateLabel, formatProgress, priorityLabel, ticketKinds } from '../lib/format'
+import { estimateLabel, formatProgress, githubAvatar, githubLogin, githubUrl, priorityLabel, ticketKinds } from '../lib/format'
+
+export function GithubFace({ login, name, large = false, linked = false }) {
+  const clean = githubLogin(login)
+  if (!clean) return null
+  const className = large ? 'github-face is-large' : 'github-face'
+  const img = <img src={githubAvatar(clean, large ? 96 : 64)} alt="" width={large ? 36 : 22} height={large ? 36 : 22} />
+  if (!linked) return <span className={className}>{img}</span>
+  return (
+    <a className={className} href={githubUrl(clean)} target="_blank" rel="noreferrer" aria-label={`GitHub de ${name || clean}`}>
+      {img}
+    </a>
+  )
+}
 
 export function Progress({ value }) {
   const n = Math.max(0, Math.min(100, Number(value) || 0))

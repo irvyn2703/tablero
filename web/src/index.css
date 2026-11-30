@@ -1,5 +1,6 @@
 @import './board.css';
 @import './ticket.css';
+@import './face.css';
 @import './thread.css';
 @import './calendar.css';
 
@@ -691,7 +692,7 @@ h2 { font-size: 1.45rem; margin: 0; }
 .release-remove { align-self: flex-start; }
 
 .list article.member-row {
-  grid-template-columns: minmax(16rem, 22rem) auto;
+  grid-template-columns: auto minmax(11rem, 16rem) minmax(12rem, 18rem) auto;
   align-items: end;
   gap: 1rem 1.25rem;
   width: fit-content;

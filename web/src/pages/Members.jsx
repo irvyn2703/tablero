@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useOutletContext, useParams } from 'react-router-dom'
 import { absolutePath, supabase } from '../lib/supabase'
-import { isAdmin, memberName, messageFrom, roleLabel } from '../lib/format'
-import { ActionButton, Alert, Done, Secret, useFeedback } from '../components/ui'
+import { githubLogin, githubUrl, isAdmin, memberName, messageFrom, roleLabel } from '../lib/format'
+import { ActionButton, Alert, Done, GithubFace, Secret, useFeedback } from '../components/ui'
 
 export function Members() {
   const { companyId } = useParams()
@@ -17,7 +17,7 @@ export function Members() {
 
   async function load() {
     const [memberRes, inviteRes] = await Promise.all([
-      supabase.from('company_members').select('user_id, alias, role').eq('company_id', companyId),
+      supabase.from('company_members').select('user_id, alias, role, github').eq('company_id', companyId),
       supabase.from('company_invites').select('id, email, role, expires_at, accepted_at').eq('company_id', companyId).order('created_at', { ascending: false }),
     ])
     if (memberRes.error || inviteRes.error) setError(messageFrom(memberRes.error || inviteRes.error))
@@ -48,29 +48,35 @@ export function Members() {
     }, 'Invitación creada.')
   }
 
-  function changeAlias(userId, alias) {
-    setMembers((rows) => rows.map((row) => (row.user_id === userId ? { ...row, alias } : row)))
+  function changeMember(userId, patch) {
+    setMembers((rows) => rows.map((row) => (row.user_id === userId ? { ...row, ...patch } : row)))
   }
 
-  function saveAlias(member) {
-    return run(`alias:${member.user_id}`, async () => {
+  function saveMember(member) {
+    return run(`member:${member.user_id}`, async () => {
       setError('')
       const alias = member.alias.trim()
+      const login = githubLogin(member.github)
       if (!alias || alias.length > 40) {
         setError('El alias necesita entre 1 y 40 caracteres.')
         return false
       }
-      const { error: saveError } = await supabase.rpc('set_member_alias', {
+      if (login === null) {
+        setError('El usuario de GitHub no es válido.')
+        return false
+      }
+      const { data: saved, error: saveError } = await supabase.rpc('set_member_alias', {
         p_company_id: companyId,
         p_user_id: member.user_id,
         p_alias: alias,
+        p_github: member.github || '',
       })
       if (saveError) {
         setError(messageFrom(saveError))
         return false
       }
-      changeAlias(member.user_id, alias)
-    }, 'Alias guardado.')
+      changeMember(member.user_id, { alias, github: saved || '' })
+    }, 'Miembro guardado.')
   }
 
   function remove(userId) {
@@ -95,8 +101,13 @@ export function Members() {
       <Done name={mark} mark={mark}>{done}</Done>
       <Secret label="Liga de invitación" value={link} copyLabel="Copiar liga" />
       <div className="list" style={{ marginTop: '1rem' }}>
-        {members.map((member) => (
+        {members.map((member) => {
+          const login = githubLogin(member.github)
+          return (
           <article key={member.user_id} className="panel member-row">
+            <span className="member-face">
+              <GithubFace login={login} name={memberName(member)} large linked />
+            </span>
             <label className="field">
               <span>Alias</span>
               <input
@@ -104,12 +115,27 @@ export function Members() {
                 maxLength={40}
                 required
                 aria-label={`Alias de ${memberName(member)}`}
-                onChange={(event) => changeAlias(member.user_id, event.target.value)}
+                onChange={(event) => changeMember(member.user_id, { alias: event.target.value })}
               />
+            </label>
+            <label className="field">
+              <span>GitHub</span>
+              <input
+                value={member.github || ''}
+                maxLength={80}
+                placeholder="usuario"
+                aria-label={`GitHub de ${memberName(member)}`}
+                onChange={(event) => changeMember(member.user_id, { github: event.target.value })}
+              />
+              {login && (
+                <a className="github-link" href={githubUrl(login)} target="_blank" rel="noreferrer">
+                  {githubUrl(login)}
+                </a>
+              )}
             </label>
             <div className="member-side">
               <span className="role-mark">{roleLabel[member.role]}</span>
-              <ActionButton name={`alias:${member.user_id}`} busy={busy} pending="Guardando…" className="btn" type="button" onClick={() => saveAlias(member)}>
+              <ActionButton name={`member:${member.user_id}`} busy={busy} pending="Guardando…" className="btn" type="button" onClick={() => saveMember(member)}>
                 Guardar
               </ActionButton>
               {member.role !== 'owner' && (
@@ -119,7 +145,8 @@ export function Members() {
               )}
             </div>
           </article>
-        ))}
+          )
+        })}
       </div>
       <form className="panel" onSubmit={invite} style={{ marginTop: '1rem' }}>
         <h2>Invitar</h2>

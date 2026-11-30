@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { localDateKey, memberName, sprintSpan } from '../lib/format'
+import { GithubFace } from './ui'
 import { sprintChoices, versionGroups } from './PlanFields'
 
 const FIELDS = [
@@ -24,7 +25,7 @@ function matches(query, ...parts) {
 
 function personGroups(members, query) {
   const items = members
-    .map((member) => ({ id: member.user_id, label: memberName(member) }))
+    .map((member) => ({ id: member.user_id, label: memberName(member), github: member.github || '' }))
     .filter((item) => matches(query, item.label))
   return items.length ? [{ label: '', items }] : []
 }
@@ -115,8 +116,9 @@ export function CardDispatch({
   const [query, setQuery] = useState('')
   const [spot, setSpot] = useState(null)
   const fields = FIELDS.filter((field) => !isChild || field.id === 'assignee')
+  const person = members.find((member) => member.user_id === assigneeId)
   const values = {
-    assignee: { id: assigneeId || '', name: assigneeName || '' },
+    assignee: { id: assigneeId || '', name: assigneeName || '', github: person?.github || '' },
     version: { id: versionId || '', ...versionFace(versions, versionCategories, versionId) },
     sprint: { id: sprintId || '', name: sprintName || '' },
   }
@@ -217,7 +219,10 @@ export function CardDispatch({
         const body = (
           <>
             <span className="dispatch-kicker">{kicker}</span>
-            <span className="dispatch-value">{label}</span>
+            <span className="dispatch-value">
+              <GithubFace login={value.github} name={label} />
+              <span>{label}</span>
+            </span>
           </>
         )
         if (!editable) {
@@ -271,6 +276,7 @@ export function CardDispatch({
                   className={item.id === values[open.id].id ? 'is-current' : ''}
                   onClick={() => choose(item.id)}
                 >
+                  <GithubFace login={item.github} name={item.label} />
                   {item.label}
                 </button>
               ))}

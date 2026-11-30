@@ -8,7 +8,7 @@ import { FilePicker, SavedFiles } from '../components/Files'
 import { RepoChecks } from '../components/RepoChecks'
 import { SprintField, VersionField } from '../components/PlanFields'
 import { Thread } from '../components/Thread'
-import { ActionButton, Alert, Done, Progress, Secret, TicketChips, useFeedback, writeClipboard } from '../components/ui'
+import { ActionButton, Alert, Done, GithubFace, Progress, Secret, TicketChips, useFeedback, writeClipboard } from '../components/ui'
 
 function ChildComposer({ ticketId, members, busy, mark, done, run, onError, onCreated }) {
   const [title, setTitle] = useState('')
@@ -113,7 +113,7 @@ export function Ticket() {
     const [ticketRes, statusRes, memberRes, sprintRes, versionRes, versionCategoryRes, repoRes, linkRes, categoryRes, categoryLinkRes, eventRes, messageRes, pullRes, fileRes, childRes] = await Promise.all([
       supabase.from('ticket_rows').select('*').eq('id', ticketId).maybeSingle(),
       supabase.from('statuses').select('id, name, allows_delete').eq('company_id', companyId).order('position'),
-      supabase.from('company_members').select('user_id, alias').eq('company_id', companyId),
+      supabase.from('company_members').select('user_id, alias, github').eq('company_id', companyId),
       supabase.from('sprints').select('id, name, starts_on, ends_on').eq('company_id', companyId).order('starts_on'),
       supabase.from('versions').select('id, name, category_id').eq('company_id', companyId).order('created_at', { ascending: false }),
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
@@ -303,6 +303,8 @@ export function Ticket() {
     )
   }
 
+  const assigned = members.find((member) => member.user_id === ticket.assignee_id)
+
   return (
     <section className="page">
       <p className="brand-name">
@@ -365,13 +367,16 @@ export function Ticket() {
               {Object.entries(autonomyLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
-          <label className="field">
-            <span>Asignado</span>
-            <select value={ticket.assignee_id || ''} onChange={(event) => patch({ assignee_id: event.target.value })} disabled={!editable}>
-              <option value="">Sin asignar</option>
-              {members.map((member) => <option key={member.user_id} value={member.user_id}>{memberName(member)}</option>)}
-            </select>
-          </label>
+          <div className="assignee-pick">
+            <GithubFace login={assigned?.github} name={memberName(assigned)} linked />
+            <label className="field">
+              <span>Asignado</span>
+              <select value={ticket.assignee_id || ''} onChange={(event) => patch({ assignee_id: event.target.value })} disabled={!editable}>
+                <option value="">Sin asignar</option>
+                {members.map((member) => <option key={member.user_id} value={member.user_id}>{memberName(member)}</option>)}
+              </select>
+            </label>
+          </div>
           {!ticket.parent_id && (
             <SprintField
               sprints={sprints}

@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { groupDayMarks, marksByDay } from '../lib/calendarMarks'
-import { assigneeLabel, canEdit, formatProgress, laneVars, localDateKey, memberName, messageFrom, sprintSpan, ticketKey } from '../lib/format'
+import { canEdit, formatProgress, laneVars, localDateKey, memberName, messageFrom, sprintSpan, ticketKey } from '../lib/format'
 import { bucketStays, objectiveAnchors, objectiveLanes, sizeLine } from '../lib/sprintStory'
-import { Alert, Progress, TicketChips } from '../components/ui'
+import { Alert, GithubFace, Progress, TicketChips } from '../components/ui'
 
 const weekday = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
@@ -32,7 +32,7 @@ function currentWeekSpan(now) {
   return sprintSpan({ starts_on: localDateKey(start), ends_on: localDateKey(end) })
 }
 
-function StoryLine({ ticket, company, assignee, extra, done, status }) {
+function StoryLine({ ticket, company, assignee, github, extra, done, status }) {
   const name = status?.name || 'Sin estado'
   return (
     <>
@@ -41,7 +41,10 @@ function StoryLine({ ticket, company, assignee, extra, done, status }) {
         <span className="sprint-copy">
           <span className="sprint-title">{ticket.title}</span>
           <span className="sprint-meta quiet">
-            <span>{assignee}</span>
+            <span className="sprint-who">
+              <GithubFace login={github} name={assignee} />
+              <span>{assignee}</span>
+            </span>
             {extra && <span className="story-next">{extra}</span>}
           </span>
         </span>
@@ -64,12 +67,14 @@ function Bucket({ title, tickets, company, assigneeOf, statusOf, done, extraFor,
       <ul className="sprint-tickets">
         {tickets.map((ticket) => {
           const kids = kidsOf ? kidsOf(ticket.id) : []
+          const who = assigneeOf(ticket)
           return (
             <li key={ticket.id}>
               <StoryLine
                 ticket={ticket}
                 company={company}
-                assignee={assigneeOf(ticket)}
+                assignee={who.name}
+                github={who.github}
                 status={statusOf(ticket)}
                 done={done}
                 extra={extraFor ? extraFor(ticket) : ''}
@@ -260,7 +265,7 @@ export function Calendar() {
       supabase.from('ticket_rows').select('id, public_number, title, sprint_id, progress, assignee_id, priority, estimate, status_id, status_name, parent_id').eq('company_id', companyId),
       supabase.from('statuses').select('id, name, color').eq('company_id', companyId),
       supabase.from('ticket_events').select('ticket_id, body, created_at').eq('company_id', companyId).order('created_at'),
-      supabase.from('company_members').select('user_id, alias').eq('company_id', companyId),
+      supabase.from('company_members').select('user_id, alias, github').eq('company_id', companyId),
     ])
     const failed = [sprintRes, objectiveRes, categoryRes, stayRes, ticketRes, statusRes, eventRes, memberRes].find((item) => item.error)
     if (failed) setError(messageFrom(failed.error))
@@ -306,8 +311,8 @@ export function Calendar() {
     revealWeek(week, 'auto')
   }, [ready, weeks, sprints, tickets])
   const marks = useMemo(() => marksByDay(tickets, events, localDateKey), [tickets, events])
-  const assigneeById = useMemo(
-    () => new Map(members.map((member) => [member.user_id, memberName(member)])),
+  const memberById = useMemo(
+    () => new Map(members.map((member) => [member.user_id, member])),
     [members],
   )
   const ticketsById = useMemo(() => new Map(tickets.map((ticket) => [ticket.id, ticket])), [tickets])
@@ -352,7 +357,11 @@ export function Calendar() {
   const title = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' }).format(new Date(cursor.year, cursor.month, 1))
 
   function assigneeOf(ticket) {
-    return assigneeLabel(assigneeById, ticket.assignee_id)
+    const member = memberById.get(ticket.assignee_id)
+    return {
+      name: member ? memberName(member) : 'Sin asignar',
+      github: member?.github || '',
+    }
   }
 
   function statusOf(ticket) {

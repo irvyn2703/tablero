@@ -460,6 +460,13 @@ button.bar {
   line-height: 1.2;
 }
 
+.sprint-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
 .sprint-tickets .chips {
   flex-wrap: nowrap;
   margin: 0;

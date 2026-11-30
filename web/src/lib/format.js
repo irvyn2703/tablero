@@ -38,6 +38,27 @@ export function memberName(member) {
   return alias || 'Sin nombre'
 }
 
+const githubLoginPattern = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/
+
+export function githubLogin(value) {
+  const text = String(value || '').trim()
+  if (!text) return ''
+  const login = text
+    .replace(/^@+/, '')
+    .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/\.git$/i, '')
+  return githubLoginPattern.test(login) ? login : null
+}
+
+export function githubUrl(login) {
+  return `https://github.com/${login}`
+}
+
+export function githubAvatar(login, size = 64) {
+  return `https://github.com/${login}.png?size=${size}`
+}
+
 export function assigneeLabel(byId, assigneeId) {
   if (!assigneeId) return 'Sin asignar'
   return byId.get(assigneeId) ?? 'Sin asignar'

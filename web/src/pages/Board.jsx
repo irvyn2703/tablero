@@ -303,7 +303,7 @@ export function Board() {
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
       supabase.from('categories').select('id, name').eq('company_id', companyId).order('name'),
       supabase.from('ticket_categories').select('ticket_id, category_id').eq('company_id', companyId),
-      supabase.from('company_members').select('user_id, alias').eq('company_id', companyId),
+      supabase.from('company_members').select('user_id, alias, github').eq('company_id', companyId),
       supabase.from('sprints').select('id, name, starts_on, ends_on').eq('company_id', companyId).order('starts_on'),
     ])
     if (gen !== loadGen.current) return

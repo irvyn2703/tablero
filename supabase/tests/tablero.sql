@@ -1,6 +1,6 @@
 begin;
 
-select plan(79);
+select plan(83);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -210,12 +210,43 @@ select is_empty(
 
 select lives_ok(
   format(
-    'select public.set_member_alias(%L::uuid, %L::uuid, %L)',
+    'select public.set_member_alias(%L::uuid, %L::uuid, %L, %L)',
     :'company_id',
     '22222222-2222-4222-8222-222222222222',
-    'Ana'
+    'Ana',
+    'https://github.com/Ana-Dev/'
   ),
-  'un admin guarda su alias'
+  'un admin guarda su alias y su GitHub'
+);
+
+select is(
+  (select github from public.company_members where user_id = '22222222-2222-4222-8222-222222222222'),
+  'Ana-Dev',
+  'el GitHub quedó guardado'
+);
+
+select throws_ok(
+  format(
+    'select public.set_member_alias(%L::uuid, %L::uuid, %L, %L)',
+    :'company_id',
+    '22222222-2222-4222-8222-222222222222',
+    'Ana',
+    'no es un usuario'
+  ),
+  'P0001',
+  'el usuario de GitHub no es válido',
+  'rechaza un usuario de GitHub inválido'
+);
+
+select lives_ok(
+  format(
+    'select public.set_member_alias(%L::uuid, %L::uuid, %L, %L)',
+    :'company_id',
+    '22222222-2222-4222-8222-222222222222',
+    'Ana',
+    ''
+  ),
+  'un GitHub vacío se quita'
 );
 
 reset role;
@@ -230,6 +261,12 @@ select is(
   (select alias from public.company_members where user_id = '22222222-2222-4222-8222-222222222222'),
   'Ana',
   'el alias quedó guardado'
+);
+
+select is(
+  (select github from public.company_members where user_id = '22222222-2222-4222-8222-222222222222'),
+  null,
+  'el GitHub quedó vacío'
 );
 
 insert into public.tickets (company_id, public_number, title, status_id, view_token_hash)
