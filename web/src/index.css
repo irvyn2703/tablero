@@ -630,7 +630,7 @@ h2 { font-size: 1.45rem; margin: 0; }
 .release li {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 0.7rem;
   min-width: 0;
   padding: 0.55rem 0;
@@ -644,10 +644,10 @@ h2 { font-size: 1.45rem; margin: 0; }
 
 .release a {
   display: flex;
+  align-items: baseline;
   gap: 0.45rem;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
   color: inherit;
   text-decoration: none;
 }
@@ -676,9 +676,9 @@ h2 { font-size: 1.45rem; margin: 0; }
 }
 
 .release a span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .release-add {
