@@ -219,8 +219,9 @@ export function CardDispatch({
         const body = (
           <>
             <span className="dispatch-kicker">
-              {kicker}
-              {value.github && <GithubFace login={value.github} name={label} />}
+              {field.id === 'assignee'
+                ? value.github && <GithubFace login={value.github} name={label} />
+                : kicker}
             </span>
             <span className="dispatch-value">{label}</span>
           </>

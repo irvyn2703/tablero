@@ -178,7 +178,7 @@
   overflow-wrap: anywhere;
 }
 
-.dispatch-cell.is-person { align-items: start; }
+.dispatch-cell.is-person { align-items: center; }
 
 .dispatch-kicker:has(.github-face) {
   display: flex;
