@@ -980,9 +980,6 @@ export function Board() {
               >
                 {isParent && <p className="card-banner">Padre</p>}
                 <div className="card-top">
-                  <Link className="card-key" to={`t/${ticket.id}`}>
-                    <em>{ticketKey(company.ticket_prefix, ticket.public_number)}</em>
-                  </Link>
                   {editable && (
                   <div className="card-order">
                     <button className="btn quiet" type="button" aria-label="Subir" disabled={Boolean(busy) || laneIndex <= 0} onClick={() => reorder(ticket.id, -1)}>
@@ -1002,6 +999,9 @@ export function Board() {
                     </button>
                   </div>
                   )}
+                  <Link className="card-key" to={`t/${ticket.id}`}>
+                    <em>{ticketKey(company.ticket_prefix, ticket.public_number)}</em>
+                  </Link>
                 </div>
                 <Link className="card-body" to={`t/${ticket.id}`}>
                   {parentTicket && (
