@@ -81,14 +81,12 @@ function holdNextClick() {
 
 function menuSpot(node) {
   const rect = node.getBoundingClientRect()
-  const below = window.innerHeight - rect.bottom
-  const above = below < 220 && rect.top > below
+  const below = Math.max(96, window.innerHeight - rect.bottom - 12)
   return {
     left: rect.left,
     width: rect.width,
-    above,
-    top: above ? undefined : rect.bottom - 1,
-    bottom: above ? window.innerHeight - rect.top - 1 : undefined,
+    top: rect.bottom - 1,
+    maxHeight: Math.min(256, below),
   }
 }
 
@@ -139,7 +137,9 @@ export function CardDispatch({
       if (current) setSpot(menuSpot(current))
     }
     const current = node()
-    if (current) current.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (current && window.innerHeight - current.getBoundingClientRect().bottom < 180) {
+      current.scrollIntoView({ block: 'start', inline: 'nearest' })
+    }
     place()
     window.addEventListener('resize', place)
     window.addEventListener('scroll', place, true)
@@ -258,9 +258,9 @@ export function CardDispatch({
       })}
       {open && spot && createPortal(
         <div
-          className={spot.above ? 'dispatch-menu is-above' : 'dispatch-menu'}
+          className="dispatch-menu"
           ref={menuRef}
-          style={{ left: spot.left, width: spot.width, top: spot.top, bottom: spot.bottom }}
+          style={{ left: spot.left, width: spot.width, top: spot.top, maxHeight: spot.maxHeight }}
           onKeyDown={onMenuKey}
         >
           {showFilter && (

@@ -229,11 +229,6 @@ button.dispatch-cell.is-open { box-shadow: inset 2px 0 0 var(--brass); }
   padding: 0.15rem 0 0.3rem;
 }
 
-.dispatch-menu.is-above {
-  border-top: 1px solid var(--line);
-  border-bottom: 2px solid var(--brass);
-}
-
 .dispatch-menu input {
   display: block;
   width: calc(100% - 0.7rem);
