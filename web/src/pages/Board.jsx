@@ -162,9 +162,9 @@ function columnsWithSlot(columns, draggingId, drop) {
       index = at < 0 ? placed.length : at + (drop.before ? 0 : 1)
     }
     placed.splice(index, 0, moving)
-    const limit = Math.max(
-      Math.min(column.limit, placed.length),
-      Math.min(index + 1, placed.length),
+    const limit = Math.min(
+      placed.length,
+      Math.max(column.limit + 1, index + 1),
     )
     return {
       ...column,
