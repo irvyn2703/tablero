@@ -3,7 +3,7 @@ import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom
 import { supabase } from '../lib/supabase'
 import { groupDayMarks, marksByDay } from '../lib/calendarMarks'
 import { assigneeLabel, canEdit, formatProgress, laneVars, localDateKey, memberName, messageFrom, sprintSpan, ticketKey } from '../lib/format'
-import { bucketStays, objectiveLanes, sizeLine } from '../lib/sprintStory'
+import { bucketStays, objectiveAnchors, objectiveLanes, sizeLine } from '../lib/sprintStory'
 import { Alert, Progress, TicketChips } from '../components/ui'
 
 const weekday = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -341,15 +341,13 @@ export function Calendar() {
       }]
     }))
   }, [sprints, stays, ticketsById])
-  const startByObjectiveId = useMemo(() => {
-    const starts = new Map()
-    for (const sprint of sprints) {
-      if (!sprint.objective_id) continue
-      const current = starts.get(sprint.objective_id)
-      if (!current || sprint.starts_on < current) starts.set(sprint.objective_id, sprint.starts_on)
-    }
-    return starts
-  }, [sprints])
+  const anchorByObjectiveId = useMemo(() => {
+    const [year, month, day] = todayKey.split('-').map(Number)
+    const start = mondayOf(new Date(year, month - 1, day))
+    const end = new Date(start)
+    end.setDate(start.getDate() + 6)
+    return objectiveAnchors(sprints, todayKey, localDateKey(start), localDateKey(end))
+  }, [sprints, todayKey])
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories])
   const title = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' }).format(new Date(cursor.year, cursor.month, 1))
 
@@ -461,8 +459,8 @@ export function Calendar() {
           {objectiveLanes(sprints, objectives, localDateKey(days[0]), localDateKey(days[6])).map((lane) => {
             const category = lane.objective ? categoryById.get(lane.objective.category_id) : null
             const tone = laneTone(category?.name)
-            const starts = lane.objective ? startByObjectiveId.get(lane.objective.id) || '' : ''
-            const namedHere = Boolean(lane.objective) && Boolean(starts) && weekHolds(starts, days)
+            const anchor = lane.objective ? anchorByObjectiveId.get(lane.objective.id) || '' : ''
+            const namedHere = Boolean(lane.objective) && Boolean(anchor) && weekHolds(anchor, days)
             const weekKey = localDateKey(days[0])
             const place = current ? 'now' : localDateKey(days[6]) < todayKey ? 'past' : 'next'
             const bars = lane.sprints.flatMap((sprint) => {

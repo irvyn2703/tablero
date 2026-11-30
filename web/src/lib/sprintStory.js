@@ -31,6 +31,20 @@ export function bucketStays(stays, ticketsById) {
   return groups
 }
 
+export function objectiveAnchors(sprints, todayKey, weekStart, weekEnd) {
+  const first = new Map()
+  const live = new Set()
+  for (const sprint of sprints) {
+    if (!sprint.objective_id) continue
+    const start = first.get(sprint.objective_id)
+    if (!start || sprint.starts_on < start) first.set(sprint.objective_id, sprint.starts_on)
+    if (sprint.starts_on <= weekEnd && sprint.ends_on >= weekStart) live.add(sprint.objective_id)
+  }
+  const anchors = new Map()
+  for (const [id, start] of first) anchors.set(id, live.has(id) ? todayKey : start)
+  return anchors
+}
+
 export function objectiveLanes(sprints, objectives, weekStart, weekEnd) {
   const visible = sprints.filter((sprint) => sprint.starts_on <= weekEnd && sprint.ends_on >= weekStart)
   const lanes = []
