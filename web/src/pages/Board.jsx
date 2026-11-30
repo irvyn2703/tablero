@@ -74,11 +74,14 @@ function mountDragGhost(card, event) {
   const offsetX = event.clientX - rect.left
   const offsetY = event.clientY - rect.top
   clone.style.transformOrigin = `${offsetX}px ${offsetY}px`
-  host.appendChild(clone)
+  const pin = document.createElement('span')
+  pin.className = 'card-pivot'
+  host.append(clone, pin)
   document.body.appendChild(host)
   const ghost = {
     host,
     clone,
+    pin,
     offsetX,
     offsetY,
     x: event.clientX,
@@ -100,6 +103,7 @@ function paintDragGhost(ghost) {
   const x = ghost.x - ghost.offsetX
   const y = ghost.y - ghost.offsetY
   ghost.clone.style.transform = `translate(${x}px, ${y}px) rotate(${ghost.angle}deg)`
+  ghost.pin.style.transform = `translate(${ghost.x}px, ${ghost.y}px)`
 }
 
 function stepDragGhost(ghost, time) {
@@ -110,7 +114,7 @@ function stepDragGhost(ghost, time) {
   ghost.lastX = ghost.x
   if (!ghost.reduce) {
     ghost.vx += (sample - ghost.vx) * (1 - Math.exp(-dt * 10))
-    const lean = Math.max(-7, Math.min(7, -ghost.vx * 0.014))
+    const lean = Math.max(-7, Math.min(7, ghost.vx * 0.014))
     ghost.spin += (170 * (lean - ghost.angle) - 13 * ghost.spin) * dt
     ghost.angle += ghost.spin * dt
   }
@@ -127,6 +131,49 @@ function clearDragGhost(ghost) {
   if (!ghost) return
   cancelAnimationFrame(ghost.frame)
   ghost.host.remove()
+}
+
+function columnsWithSlot(columns, draggingId, drop) {
+  if (!draggingId || !drop) return columns
+  let moving = null
+  const cleared = columns.map((column) => {
+    const columnTickets = []
+    for (const ticket of column.columnTickets) {
+      if (ticket.id === draggingId) moving = ticket
+      else columnTickets.push(ticket)
+    }
+    return { ...column, columnTickets }
+  })
+  if (!moving) return columns
+  return cleared.map((column) => {
+    if (column.status.id !== drop.statusId) {
+      const limit = Math.min(column.limit, column.columnTickets.length)
+      return {
+        ...column,
+        limit,
+        visible: column.columnTickets.slice(0, limit),
+        hidden: column.columnTickets.length - limit,
+      }
+    }
+    const placed = [...column.columnTickets]
+    let index = placed.length
+    if (drop.targetId) {
+      const at = placed.findIndex((ticket) => ticket.id === drop.targetId)
+      index = at < 0 ? placed.length : at + (drop.before ? 0 : 1)
+    }
+    placed.splice(index, 0, moving)
+    const limit = Math.max(
+      Math.min(column.limit, placed.length),
+      Math.min(index + 1, placed.length),
+    )
+    return {
+      ...column,
+      columnTickets: placed,
+      limit,
+      visible: placed.slice(0, limit),
+      hidden: placed.length - limit,
+    }
+  })
 }
 
 export function Board() {
@@ -406,7 +453,7 @@ export function Board() {
       return statusId === drag.statusId ? null : { statusId, targetId: null, before: false }
     }
     if (y < cards[0].getBoundingClientRect().top) {
-      return statusId === drag.statusId ? null : { statusId, targetId: cards[0].dataset.ticket, before: true }
+      return { statusId, targetId: cards[0].dataset.ticket, before: true }
     }
     for (const card of cards) {
       const rect = card.getBoundingClientRect()
@@ -418,7 +465,9 @@ export function Board() {
         before: y < rect.top + rect.height / 2,
       }
     }
-    if (statusId === drag.statusId) return null
+    if (statusId === drag.statusId) {
+      return { statusId, targetId: cards[cards.length - 1].dataset.ticket, before: false }
+    }
     const ordered = tickets
       .filter((item) => item.status_id === statusId && onBoard(item))
       .sort((a, b) => a.rank - b.rank)
@@ -453,7 +502,7 @@ export function Board() {
     const over = drag?.over
     if (!over) return
     if (over.statusId === drag.statusId) {
-      if (over.targetId) place(drag.id, over.targetId, over.before)
+      if (over.targetId && !slotUnchanged(drag.id, over)) place(drag.id, over.targetId, over.before)
       return
     }
     relocate(drag.id, over)
@@ -616,12 +665,23 @@ export function Board() {
     return parts.join(' · ')
   }
 
-  const columns = statuses.map((status) => {
+  const columns = columnsWithSlot(statuses.map((status) => {
     const columnTickets = tickets.filter((ticket) => ticket.status_id === status.id && listed(ticket))
     const limit = Math.min(shown[status.id] ?? PAGE, columnTickets.length)
     const visible = columnTickets.slice(0, limit)
     return { status, columnTickets, limit, visible, hidden: columnTickets.length - visible.length }
-  })
+  }), draggingId, drop)
+
+  function slotUnchanged(ticketId, over) {
+    const column = tickets.filter((item) => item.status_id === over.statusId && listed(item))
+    const from = column.findIndex((item) => item.id === ticketId)
+    if (from < 0 || !over.targetId) return false
+    let to = column.findIndex((item) => item.id === over.targetId)
+    if (to < 0) return false
+    if (!over.before) to += 1
+    if (from < to) to -= 1
+    return from === to
+  }
   const ticketTotal = columns.reduce((sum, column) => sum + column.columnTickets.length, 0)
 
   function toggleStatus(id) {
@@ -817,7 +877,6 @@ export function Board() {
                   'card',
                   isParent ? 'is-parent' : '',
                   draggingId === ticket.id ? 'is-dragging' : '',
-                  drop?.targetId === ticket.id ? (drop.before ? 'is-drop-before' : 'is-drop-after') : '',
                 ].filter(Boolean).join(' ')}
                 data-ticket={ticket.id}
                 data-status={status.id}

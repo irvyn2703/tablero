@@ -270,7 +270,15 @@ button.dispatch-cell.is-open { box-shadow: inset 2px 0 0 var(--brass); }
   text-underline-offset: 0.14em;
 }
 
-.card.is-dragging { opacity: 0.35; }
+.card.is-dragging {
+  background: transparent;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--brass) 75%, var(--line));
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.card.is-dragging > * { visibility: hidden; }
 
 .card-ghost-host {
   position: fixed;
@@ -288,6 +296,19 @@ button.dispatch-cell.is-open { box-shadow: inset 2px 0 0 var(--brass); }
   opacity: 1;
   box-shadow: 0 16px 36px color-mix(in srgb, var(--ink) 24%, transparent);
   will-change: transform;
+}
+
+.card-pivot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: -0.35rem 0 0 -0.35rem;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--brass);
+  box-shadow: 0 0 0 1px var(--brass);
 }
 
 .card.is-settling { animation: card-settle 0.7s ease-out; }
