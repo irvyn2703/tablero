@@ -178,7 +178,24 @@
   overflow-wrap: anywhere;
 }
 
-.dispatch-cell.is-person .dispatch-value { color: var(--ink); }
+.dispatch-cell.is-person { align-items: start; }
+
+.dispatch-kicker:has(.github-face) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+}
+
+.dispatch-kicker .github-face {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.dispatch-cell.is-person .dispatch-value {
+  color: var(--ink);
+  overflow-wrap: normal;
+}
 
 .dispatch-cell.is-version .dispatch-value { color: var(--brass); }
 

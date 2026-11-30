@@ -218,11 +218,11 @@ export function CardDispatch({
         ].filter(Boolean).join(' ')
         const body = (
           <>
-            <span className="dispatch-kicker">{kicker}</span>
-            <span className="dispatch-value">
-              <GithubFace login={value.github} name={label} />
-              <span>{label}</span>
+            <span className="dispatch-kicker">
+              {kicker}
+              {value.github && <GithubFace login={value.github} name={label} />}
             </span>
+            <span className="dispatch-value">{label}</span>
           </>
         )
         if (!editable) {
