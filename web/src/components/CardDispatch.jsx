@@ -111,6 +111,7 @@ export function CardDispatch({
 }) {
   const rootRef = useRef(null)
   const menuRef = useRef(null)
+  const cellRefs = useRef(new Map())
   const onOpenRef = useRef(onOpen)
   onOpenRef.current = onOpen
   const [query, setQuery] = useState('')
@@ -130,14 +131,22 @@ export function CardDispatch({
 
   useLayoutEffect(() => {
     if (!open) return undefined
-    function place() {
-      if (rootRef.current) setSpot(menuSpot(rootRef.current))
+    function node() {
+      return cellRefs.current.get(open.id) || rootRef.current
     }
+    function place() {
+      const current = node()
+      if (current) setSpot(menuSpot(current))
+    }
+    const current = node()
+    if (current) current.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     place()
     window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
     document.addEventListener('scroll', place, true)
     return () => {
       window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
       document.removeEventListener('scroll', place, true)
     }
   }, [open])
@@ -234,6 +243,10 @@ export function CardDispatch({
             className={className}
             type="button"
             key={field.id}
+            ref={(node) => {
+              if (node) cellRefs.current.set(field.id, node)
+              else cellRefs.current.delete(field.id)
+            }}
             disabled={disabled}
             aria-expanded={open?.id === field.id}
             aria-label={value.name ? `${kicker}: ${value.name}` : `${kicker}. ${field.empty}`}
