@@ -1,6 +1,6 @@
 begin;
 
-select plan(83);
+select plan(86);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -53,7 +53,7 @@ select private.apply_progress(
   (select id from public.statuses where company_id = :'company_id' and name = 'Falta información'),
   null
 );
-select is(private.measure_progress(:'ticket_id'::uuid), 55::numeric, 'la pausa conserva el 55');
+select is(private.measure_progress(:'ticket_id'::uuid), 100::numeric, 'la pausa cuenta como 100');
 
 select private.apply_progress(
   :'ticket_id'::uuid,
@@ -527,6 +527,25 @@ select is(
   'una pausa no cuenta la fila'
 );
 
+select is(
+  (select outcome from public.ticket_sprint_stays where ticket_id = :'ticket_id'::uuid and sprint_id = :'sprint_b'::uuid),
+  'done',
+  'una pausa deja la quincena completa'
+);
+
+select private.apply_progress(
+  :'ticket_id'::uuid,
+  (select id from public.statuses where company_id = :'company_id' and name = 'Descartado'),
+  null
+);
+
+select is(private.measure_progress(:'ticket_id'::uuid), 100::numeric, 'descartado es 100');
+select is(
+  (select outcome from public.ticket_sprint_stays where ticket_id = :'ticket_id'::uuid and sprint_id = :'sprint_b'::uuid),
+  'done',
+  'descartado deja la quincena completa'
+);
+
 select is(private.file_mime('foto.PNG'), 'image/png', 'una imagen png');
 select is(private.file_mime('virus.exe'), null::text, 'un exe no es un archivo del ticket');
 select is(private.file_mime('pagina.HTML'), 'text/html', 'un html del ticket');
@@ -752,7 +771,7 @@ select is(
   'En revisión',
   'una pausa no adelanta al padre'
 );
-select is(private.measure_progress(:'parent_id'::uuid), 45::numeric, 'la pausa sigue contando en la barra');
+select is(private.measure_progress(:'parent_id'::uuid), 98.1::numeric, 'la pausa cuenta como 100 en la barra del padre');
 
 select private.apply_progress(
   :'child_b'::uuid,
