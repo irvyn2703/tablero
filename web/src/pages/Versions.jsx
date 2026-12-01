@@ -4,12 +4,38 @@ import { supabase } from '../lib/supabase'
 import { canEdit, messageFrom, ticketKey } from '../lib/format'
 import { ActionButton, Alert, Done, useFeedback } from '../components/ui'
 
+const UNCATEGORIZED = 'none'
+
+function catStorageKey(userId, companyId) {
+  return `tablero-version-cats:${userId}:${companyId}`
+}
+
+function readPickedCats(userId, companyId) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(catStorageKey(userId, companyId)) || '[]')
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((id) => id === UNCATEGORIZED || (typeof id === 'string' && id.length > 0))
+  } catch {
+    return []
+  }
+}
+
+function storePickedCats(userId, companyId, next) {
+  try {
+    localStorage.setItem(catStorageKey(userId, companyId), JSON.stringify(next))
+  } catch {
+    // The choice still holds for this visit.
+  }
+}
+
 export function Versions() {
   const { companyId } = useParams()
-  const { company, role } = useOutletContext()
+  const { company, role, session } = useOutletContext()
+  const userId = session.user.id
   const editable = canEdit(role)
   const [versions, setVersions] = useState([])
   const [categories, setCategories] = useState([])
+  const [pickedCats, setPickedCats] = useState(() => readPickedCats(userId, companyId))
   const [tickets, setTickets] = useState([])
   const [name, setName] = useState('')
   const [categoryName, setCategoryName] = useState('')
@@ -19,6 +45,8 @@ export function Versions() {
   const { busy, done, mark, run } = useFeedback()
 
   async function load() {
+    const forUser = userId
+    const forCompany = companyId
     const [versionRes, categoryRes, ticketRes] = await Promise.all([
       supabase.from('versions').select('id, name, category_id, created_at').eq('company_id', companyId).order('created_at', { ascending: false }),
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
@@ -30,10 +58,27 @@ export function Versions() {
       setVersions(versionRes.data ?? [])
       setCategories(categoryRes.data ?? [])
       setTickets(ticketRes.data ?? [])
+      const known = new Set((categoryRes.data ?? []).map((item) => item.id))
+      setPickedCats((current) => {
+        const next = current.filter((id) => id === UNCATEGORIZED || known.has(id))
+        if (next.length !== current.length) storePickedCats(forUser, forCompany, next)
+        return next
+      })
     }
   }
 
-  useEffect(() => { load() }, [companyId])
+  useEffect(() => {
+    setPickedCats(readPickedCats(userId, companyId))
+    load()
+  }, [companyId, userId])
+
+  function toggleCat(id) {
+    setPickedCats((current) => {
+      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+      storePickedCats(userId, companyId, next)
+      return next
+    })
+  }
 
   function inside(versionId) {
     return tickets.filter((ticket) => ticket.version_id === versionId && !ticket.parent_id)
@@ -82,6 +127,11 @@ export function Versions() {
         return false
       }
       if (categoryId === id) setCategoryId('')
+      setPickedCats((current) => {
+        const next = current.filter((item) => item !== id)
+        if (next.length !== current.length) storePickedCats(userId, companyId, next)
+        return next
+      })
       await load()
     }, 'Categoría quitada. Las versiones quedan sin categoría.')
   }
@@ -201,6 +251,8 @@ export function Versions() {
       versions: versions.filter((version) => !version.category_id),
     },
   ].filter((lane) => lane.key === 'none' ? lane.versions.length : true)
+  const visibleLanes = lanes.filter((lane) => pickedCats.length === 0 || pickedCats.includes(lane.key))
+  const showCatFilter = categories.length > 0 || versions.some((version) => !version.category_id)
 
   return (
     <section className="page">
@@ -257,8 +309,34 @@ export function Versions() {
       <Done name={mark.startsWith('front-') ? mark : ''} mark={mark}>{done}</Done>
       <Done name="add" mark={mark}>{done}</Done>
       <Alert>{error}</Alert>
+      {showCatFilter && (
+        <div className="cat-bar">
+          <div className="cat-list" role="group" aria-label="Filtrar por categoría">
+            <button
+              className={pickedCats.includes(UNCATEGORIZED) ? 'cat on' : 'cat'}
+              type="button"
+              aria-pressed={pickedCats.includes(UNCATEGORIZED)}
+              onClick={() => toggleCat(UNCATEGORIZED)}
+            >
+              Sin categoría
+            </button>
+            {categories.map((category) => (
+              <button
+                className={pickedCats.includes(category.id) ? 'cat on' : 'cat'}
+                type="button"
+                key={category.id}
+                aria-pressed={pickedCats.includes(category.id)}
+                onClick={() => toggleCat(category.id)}
+              >
+                {category.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {versions.length === 0 && categories.length === 0 && <p className="quiet">Todavía no hay versiones.</p>}
-      {lanes.map((lane) => (
+      {pickedCats.length > 0 && visibleLanes.length === 0 && <p className="quiet">Nada en esas categorías.</p>}
+      {visibleLanes.map((lane) => (
       <section className="release-group" key={lane.key}>
         <header className="release-lane">
           <p className="kicker">{lane.name}</p>

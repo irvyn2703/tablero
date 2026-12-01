@@ -299,7 +299,7 @@ export function Board() {
     const [statusRes, ticketRes, versionRes, versionCategoryRes, categoryRes, linkRes, memberRes, sprintRes] = await Promise.all([
       supabase.from('statuses').select('id, name, kind, position, weight, color, allows_delete').eq('company_id', companyId).order('position'),
       supabase.from('ticket_rows').select('id, public_number, title, status_id, progress, local_percent, priority, estimate, rank, version_id, assignee_id, sprint_id, parent_id').eq('company_id', companyId).order('rank'),
-      supabase.from('versions').select('id, name, category_id').eq('company_id', companyId),
+      supabase.from('versions').select('id, name, category_id, created_at').eq('company_id', companyId).order('created_at', { ascending: false }),
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
       supabase.from('categories').select('id, name').eq('company_id', companyId).order('name'),
       supabase.from('ticket_categories').select('ticket_id, category_id').eq('company_id', companyId),

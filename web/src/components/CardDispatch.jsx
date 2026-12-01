@@ -30,8 +30,15 @@ function personGroups(members, query) {
   return items.length ? [{ label: '', items }] : []
 }
 
-function versionOptions(versions, categories, query) {
-  return versionGroups(versions, categories)
+const RECENT_VERSIONS = 3
+
+function versionOptions(versions, categories, query, keepId) {
+  const kept = new Set()
+  for (const group of versionGroups(versions, categories)) {
+    group.items.slice(0, RECENT_VERSIONS).forEach((version) => kept.add(version.id))
+  }
+  if (keepId) kept.add(keepId)
+  return versionGroups(versions.filter((version) => kept.has(version.id)), categories)
     .map((group) => ({
       label: group.label,
       items: group.items
@@ -178,13 +185,13 @@ export function CardDispatch({
   const groups = !open ? [] : open.id === 'assignee'
     ? personGroups(members, query)
     : open.id === 'version'
-      ? versionOptions(versions, versionCategories, query)
+      ? versionOptions(versions, versionCategories, query, values.version.id)
       : sprintOptions(sprints, values.sprint.id, query)
   const showFilter = !open ? false : optionCount(
     open.id === 'assignee'
       ? personGroups(members, '')
       : open.id === 'version'
-        ? versionOptions(versions, versionCategories, '')
+        ? versionOptions(versions, versionCategories, '', values.version.id)
         : sprintOptions(sprints, values.sprint.id, ''),
   ) > 8
 
