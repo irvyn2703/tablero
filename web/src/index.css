@@ -16,6 +16,8 @@
   --brass: #8d6b3a;
   --danger: #7c2e2e;
   --danger-soft: #f8ebe6;
+  --on-pine: #f7f4ee;
+  color-scheme: light;
   --serif: "Newsreader", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
   --sans: "Atkinson Hyperlegible", "Avenir Next", "Segoe UI", sans-serif;
   --rail: 15.5rem;
@@ -89,7 +91,7 @@ h2 { font-size: 1.45rem; margin: 0; }
   height: 100vh;
   padding: 1.6rem 1.2rem;
   border-right: 1px solid var(--line);
-  background: rgba(232, 226, 214, 0.55);
+  background: color-mix(in srgb, var(--paper-deep) 72%, transparent);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -221,7 +223,7 @@ h2 { font-size: 1.45rem; margin: 0; }
 .nav a.active {
   color: var(--ink);
   border-left-color: var(--brass);
-  background: rgba(251, 249, 244, 0.7);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
 }
 
 .rail button.btn {
@@ -252,7 +254,7 @@ h2 { font-size: 1.45rem; margin: 0; }
 .btn {
   padding: 0.55rem 0.9rem;
   background: var(--pine);
-  color: var(--on-pine, #f7f4ee);
+  color: var(--on-pine);
   border-color: var(--pine);
   text-decoration: none;
 }
@@ -406,10 +408,10 @@ h2 { font-size: 1.45rem; margin: 0; }
 .kind:has(input:checked) {
   border-color: var(--pine);
   background: var(--pine);
-  color: #f7f4ee;
+  color: var(--on-pine);
 }
 
-.kind:has(input:checked) span { color: #f7f4ee; }
+.kind:has(input:checked) span { color: var(--on-pine); }
 
 .grid-2, .grid-3 {
   display: grid;
@@ -901,7 +903,7 @@ h2 { font-size: 1.45rem; margin: 0; }
     padding: max(0.7rem, env(safe-area-inset-top)) 0.85rem 0.7rem;
     border-right: 0;
     border-bottom: 1px solid var(--line);
-    background: rgba(244, 241, 234, 0.96);
+    background: color-mix(in srgb, var(--paper) 96%, transparent);
   }
   .mark { flex: 1; }
   .menu-toggle {
@@ -981,4 +983,26 @@ h2 { font-size: 1.45rem; margin: 0; }
   .gate { padding: 1rem; }
   .gate .panel { padding: 1.35rem; }
   h1 { font-size: clamp(1.75rem, 9vw, 2.5rem); }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #141311;
+    --paper-deep: #221e19;
+    --panel: #1c1916;
+    --ink: #f4efe6;
+    --muted: #b6ad9f;
+    --line: #3c362e;
+    --pine: #9dccb4;
+    --pine-soft: #24312c;
+    --brass: #e0c089;
+    --danger: #f0b0a8;
+    --danger-soft: #3a2420;
+    --on-pine: #141210;
+  }
+
+  .field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23b6ad9f' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+  }
 }
