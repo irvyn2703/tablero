@@ -140,7 +140,7 @@ export function paperReads(value) {
     && contrast(background, luminance(mutedInk)) >= minContrast
 }
 
-export function brandVars(company) {
+export function brandVars(company, theme = document.documentElement.dataset.theme) {
   const style = {}
   const pine = String(company?.brand_color || '').trim().toLowerCase()
   const brass = String(company?.accent_color || '').trim().toLowerCase()
@@ -153,7 +153,7 @@ export function brandVars(company) {
   if (/^#[0-9a-f]{6}$/.test(brass)) {
     style['--brass'] = brass
   }
-  if (paperReads(paper)) {
+  if (theme !== 'dark' && paperReads(paper)) {
     style['--paper'] = paper
     style['--paper-deep'] = `color-mix(in srgb, ${paper} 82%, ${darkInk})`
   }

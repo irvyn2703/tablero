@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { brandVars, isAdmin } from '../lib/format'
+import { toggleTheme } from '../lib/theme'
 import { ActionButton, Alert, useFeedback } from './ui'
 
 const links = [
@@ -27,6 +28,7 @@ export function Shell() {
   const [role, setRole] = useState('')
   const [error, setError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
   const [logoUrl, setLogoUrl] = useState('')
   const { pathname } = useLocation()
   const { busy, run } = useFeedback()
@@ -35,12 +37,12 @@ export function Shell() {
 
   useLayoutEffect(() => {
     const root = document.documentElement
-    const style = brandVars(company)
+    const style = brandVars(company, theme)
     for (const [key, value] of Object.entries(style)) root.style.setProperty(key, value)
     return () => {
       for (const key of Object.keys(style)) root.style.removeProperty(key)
     }
-  }, [company])
+  }, [company, theme])
 
   useEffect(() => {
     if (!company?.logo_path) {
@@ -134,9 +136,14 @@ export function Shell() {
               </NavLink>
             ))}
           </nav>
-          <ActionButton name="leave" busy={busy} pending="Saliendo…" className="btn quiet" type="button" onClick={signOut}>
-            Salir
-          </ActionButton>
+          <div className="rail-foot">
+            <button className="btn quiet" type="button" onClick={() => setTheme(toggleTheme())}>
+              {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            </button>
+            <ActionButton name="leave" busy={busy} pending="Saliendo…" className="btn quiet" type="button" onClick={signOut}>
+              Salir
+            </ActionButton>
+          </div>
         </div>
       </aside>
       <div className="main">
