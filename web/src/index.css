@@ -743,7 +743,7 @@ h2 { font-size: 1.45rem; margin: 0; }
 
 .status-row .field input,
 .status-row .field select {
-  background: var(--panel);
+  background-color: var(--panel);
   color: var(--ink);
   border-color: var(--line);
 }
@@ -1005,4 +1005,7 @@ h2 { font-size: 1.45rem; margin: 0; }
 
 [data-theme="dark"] .field select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23c9bfb0' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1.25rem center;
+  background-size: 0.72rem;
 }
