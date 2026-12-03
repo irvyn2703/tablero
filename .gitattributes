@@ -1,1 +1,2 @@
-*.sql linguist-vendored
+*.sql linguist-vendored linguist-detectable=false
+supabase/** linguist-vendored
