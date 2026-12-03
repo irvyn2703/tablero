@@ -235,6 +235,8 @@
 .sprint-tickets,
 .sprint-tickets li { min-width: 0; }
 
+.sprint-buckets > div { container: bucket / inline-size; }
+
 .bar {
   background: var(--pine-soft);
   color: var(--pine);
@@ -451,11 +453,13 @@ button.bar {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow: hidden;
 }
 
 .sprint-meta {
   display: flex;
-  gap: 0.45rem;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.45rem;
   min-width: 0;
   line-height: 1.2;
 }
@@ -465,6 +469,14 @@ button.bar {
   align-items: center;
   gap: 0.3rem;
   min-width: 0;
+  max-width: 100%;
+}
+
+.sprint-who > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sprint-tickets .chips {
@@ -596,4 +608,22 @@ button.bar {
   .sprint-tickets .story-kids .story-status { grid-column: 1; }
   .sprint-tickets .story-kids .story-kid-percent { grid-column: 2; }
   .bar { min-width: 0; padding: 0.2rem 0.3rem; }
+  .objective-head { flex-wrap: wrap; }
+  .bar-glance { flex-wrap: wrap; }
+  .bar-glance .meter { flex-basis: 100%; max-width: none; }
+}
+
+@container bucket (max-width: 42rem) {
+  .sprint-tickets li {
+    grid-template-columns: minmax(0, 1fr) minmax(6.5rem, 9.5rem);
+    row-gap: 0.35rem;
+  }
+  .sprint-tickets li > .story-line,
+  .sprint-tickets .chips { grid-column: 1 / -1; }
+  .sprint-tickets .chips { flex-wrap: wrap; margin: 0; }
+  .story-status { grid-column: 1; justify-self: start; }
+  .sprint-tickets .meter { grid-column: 2; width: 100%; }
+  .sprint-tickets .story-kids li { grid-template-columns: minmax(0, 1fr) auto; }
+  .sprint-tickets .story-kids .story-status { grid-column: 1; }
+  .sprint-tickets .story-kids .story-kid-percent { grid-column: 2; }
 }
