@@ -76,7 +76,7 @@ h2 { font-size: 1.45rem; margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .page, .card.is-settling { animation: none; }
-  .card { transition: none; }
+  .card, .shell, .rail, .rail-fold .rail-icon, .mark-copy, .nav-label, .foot-label { transition: none; }
 }
 
 .shell {
@@ -192,21 +192,105 @@ h2 { font-size: 1.45rem; margin: 0; }
 
 .menu-toggle,
 .menu-shade,
-.desk-toggle { display: none; }
+.rail-fold { display: none; }
 
 .rail-top { display: contents; }
 
+.rail-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rail-icon .dot { fill: currentColor; stroke: none; }
+
+.rail-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  text-align: left;
+}
+
 @media (min-width: 861px) {
-  .rail-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.5rem;
+  .shell { transition: grid-template-columns 240ms ease; }
+  .rail { z-index: 1; transition: padding 240ms ease; }
+  .rail-top { display: block; }
+  .rail-fold {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    z-index: 2;
+    top: 1.9rem;
+    right: -0.62rem;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--muted);
+    transition: top 240ms ease;
   }
-  .rail-hide { display: inline-flex; padding: 0.35rem 0.55rem; }
-  .shell.is-collapsed { grid-template-columns: 1fr; }
-  .shell.is-collapsed .rail { display: none; }
-  .shell.is-collapsed .rail-show { display: inline-flex; margin-bottom: 1rem; }
+  .rail-fold .rail-icon {
+    width: 0.72rem;
+    height: 0.72rem;
+    transition: transform 240ms ease;
+  }
+  .mark-copy,
+  .nav-label,
+  .foot-label {
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 12rem;
+    opacity: 1;
+    transition: max-width 240ms ease, max-height 240ms ease, opacity 160ms ease;
+  }
+  .mark-copy { max-height: 4rem; }
+  .shell.is-collapsed { --rail: 4.6rem; }
+  .shell.is-collapsed .rail {
+    gap: 0.85rem;
+    padding: 1rem 0.5rem;
+  }
+  .shell.is-collapsed .rail-fold {
+    position: static;
+    order: 2;
+    margin-inline: auto;
+  }
+  .shell.is-collapsed .rail-top { order: 1; }
+  .shell.is-collapsed .drawer { order: 3; }
+  .shell.is-collapsed .rail-fold .rail-icon { transform: rotate(180deg); }
+  .shell.is-collapsed .mark { gap: 0; justify-content: center; }
+  .shell.is-collapsed .mark-copy,
+  .shell.is-collapsed .nav-label,
+  .shell.is-collapsed .foot-label {
+    max-width: 0;
+    max-height: 0;
+    opacity: 0;
+  }
+  .shell.is-collapsed .nav a,
+  .shell.is-collapsed .rail-action {
+    gap: 0;
+    justify-content: center;
+  }
+  .shell.is-collapsed .nav a {
+    border-left-color: transparent;
+    border-radius: 0.4rem;
+    padding-inline: 0;
+    min-height: 2.35rem;
+  }
+  .shell.is-collapsed .rail-action {
+    width: 2.35rem;
+    height: 2.35rem;
+    padding: 0;
+  }
+  .shell.is-collapsed .rail-foot { justify-items: center; }
 }
 
 .menu-label {
@@ -230,10 +314,14 @@ h2 { font-size: 1.45rem; margin: 0; }
 .nav { display: flex; flex-direction: column; gap: 0.15rem; }
 
 .nav a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
   text-decoration: none;
   padding: 0.45rem 0.65rem;
   border-left: 2px solid transparent;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .nav a.active {
