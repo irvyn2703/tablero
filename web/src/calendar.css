@@ -1,5 +1,59 @@
 .ledger { min-width: 0; }
 
+.calendar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem 1.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.calendar-head h1 { font-size: clamp(2.15rem, 4vw, 3rem); }
+
+.calendar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.month-nav {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brass) 18%, transparent);
+}
+
+.month-nav button {
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 0.62rem 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.month-nav button:first-child { border-left: 0; }
+
+.month-nav button:hover {
+  background: color-mix(in srgb, var(--brass) 16%, var(--panel));
+}
+
+.month-nav button:focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: -2px;
+}
+
+@media (max-width: 720px) {
+  .calendar-head { align-items: stretch; }
+  .calendar-tools,
+  .month-nav { width: 100%; }
+  .month-nav button { flex: 1; }
+}
+
 .calendar-week { margin-bottom: 1rem; }
 
 .week-caption {

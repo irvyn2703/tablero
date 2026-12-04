@@ -354,7 +354,8 @@ export function Calendar() {
     return objectiveAnchors(sprints, todayKey, localDateKey(start), localDateKey(end))
   }, [sprints, todayKey])
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories])
-  const title = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' }).format(new Date(cursor.year, cursor.month, 1))
+  const monthTitle = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' }).format(new Date(cursor.year, cursor.month, 1))
+  const title = monthTitle.charAt(0).toLocaleUpperCase('es-MX') + monthTitle.slice(1)
 
   function assigneeOf(ticket) {
     const member = memberById.get(ticket.assignee_id)
@@ -387,17 +388,19 @@ export function Calendar() {
 
   return (
     <section className="page">
-      <div className="row">
+      <div className="calendar-head">
         <div>
           <p className="kicker">Calendario</p>
-          <h1 style={{ textTransform: 'capitalize' }}>{title}</h1>
+          <h1>{title}</h1>
           <p className="week-caption">Hoy, {todayLabel}. Esta semana, <strong>{weekLabel}</strong>.</p>
         </div>
-        <div className="cluster">
+        <div className="calendar-tools">
           {editable && <Link className="btn" to="nuevo">Nuevo sprint</Link>}
-          <button className="btn quiet" type="button" onClick={goToday}>Hoy</button>
-          <button className="btn quiet" type="button" onClick={() => shift(-1)}>Anterior</button>
-          <button className="btn quiet" type="button" onClick={() => shift(1)}>Siguiente</button>
+          <div className="month-nav">
+            <button type="button" onClick={() => shift(-1)}>Anterior</button>
+            <button type="button" onClick={goToday}>Hoy</button>
+            <button type="button" onClick={() => shift(1)}>Siguiente</button>
+          </div>
         </div>
       </div>
       <Alert>{error}</Alert>
