@@ -347,13 +347,21 @@ button.bar {
   min-width: 0;
 }
 
-.bar-glance .meter {
-  flex: 1 1 8.5rem;
-  max-width: 11rem;
-  margin: 0;
+.bar .meter {
+  flex: 1 0 100%;
+  max-width: none;
+  margin: 0.2rem 0 0.15rem;
 }
 
-.bar-glance .meter b { height: 4px; }
+.bar .meter b {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+}
+
+.bar .meter b i { border-radius: 999px; background: currentColor; }
+
+.bar .meter span { color: inherit; font-weight: 700; }
 
 .bar-brief {
   flex: 1;

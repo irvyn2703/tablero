@@ -492,11 +492,11 @@ export function Calendar() {
               {bars.map(({ sprint, placed, story }) => {
                 const open = openBar?.sprint.id === sprint.id
                 const brief = place !== 'now'
-                const stats = brief ? briefStats(story) : { percent: null, counts: '' }
+                const stats = briefStats(story)
                 const label = [
                   [sprint.name, story.span].filter((part, index, list) => part && list.indexOf(part) === index).join(' '),
                   stats.percent == null ? '' : `${formatProgress(stats.percent)}%`,
-                  stats.counts,
+                  brief ? stats.counts : '',
                   story.size,
                   !brief && story.buckets.open.length ? `comprometido ${ticketKeys(story.buckets.open, company).join(' ')}` : '',
                   !brief && story.buckets.done.length ? `completo ${ticketKeys(story.buckets.done, company).join(' ')}` : '',
@@ -517,10 +517,10 @@ export function Calendar() {
                       {!brief && story.span && story.span !== sprint.name && <span className="bar-span">{story.span}</span>}
                     </span>
                     {!brief && story.size && <span className="bar-size">{story.size}</span>}
+                    {stats.percent != null && <Progress value={stats.percent} />}
                     {!brief && <BarMarks buckets={story.buckets} company={company} />}
-                    {brief && (stats.percent != null || stats.counts || story.size) && (
+                    {brief && (stats.counts || story.size) && (
                       <span className="bar-glance">
-                        {stats.percent != null && <Progress value={stats.percent} />}
                         {stats.counts && <span className="bar-brief">{stats.counts}</span>}
                         {story.size && <span className="bar-size">{story.size}</span>}
                       </span>
