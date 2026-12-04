@@ -11,6 +11,8 @@ const links = [
   ['versiones', 'Versiones'],
 ]
 
+const railKey = 'tablero-rail'
+
 const adminLinks = [
   ['estados', 'Estados'],
   ['miembros', 'Miembros'],
@@ -28,6 +30,9 @@ export function Shell() {
   const [role, setRole] = useState('')
   const [error, setError] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [railHidden, setRailHidden] = useState(() => {
+    try { return localStorage.getItem(railKey) === 'hidden' } catch { return false }
+  })
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
   const [logoUrl, setLogoUrl] = useState('')
   const { pathname } = useLocation()
@@ -85,6 +90,11 @@ export function Shell() {
     return () => { alive = false }
   }, [companyId, session.user.id])
 
+  function hideRail(hidden) {
+    setRailHidden(hidden)
+    try { localStorage.setItem(railKey, hidden ? 'hidden' : 'shown') } catch { /* sigue en esta visita */ }
+  }
+
   function signOut() {
     return run('leave', async () => {
       await supabase.auth.signOut()
@@ -102,16 +112,21 @@ export function Shell() {
   const items = isAdmin(role) ? [...links, ...adminLinks] : links
 
   return (
-    <div className="shell">
+    <div className={railHidden ? 'shell is-collapsed' : 'shell'}>
       {menuOpen && <button className="menu-shade" type="button" aria-label="Cerrar menú" onClick={() => setMenuOpen(false)} />}
       <aside className={menuOpen ? 'rail is-open' : 'rail'}>
-        <NavLink to="/" className="mark">
-          {logoUrl ? <img className="mark-logo" src={logoUrl} alt="" /> : <i aria-hidden="true" />}
-          <div>
-            <strong>Tablero</strong>
-            <span>{company.name}</span>
-          </div>
-        </NavLink>
+        <div className="rail-top">
+          <NavLink to="/" className="mark">
+            {logoUrl ? <img className="mark-logo" src={logoUrl} alt="" /> : <i aria-hidden="true" />}
+            <div>
+              <strong>Tablero</strong>
+              <span>{company.name}</span>
+            </div>
+          </NavLink>
+          <button className="desk-toggle rail-hide btn quiet" type="button" onClick={() => hideRail(true)}>
+            Ocultar
+          </button>
+        </div>
         <button
           className="menu-toggle"
           type="button"
@@ -147,6 +162,9 @@ export function Shell() {
         </div>
       </aside>
       <div className="main">
+        <button className="desk-toggle rail-show btn quiet" type="button" onClick={() => hideRail(false)}>
+          Menú
+        </button>
         <Outlet context={{ session, company, role, patchCompany: (partial) => setCompany((current) => ({ ...current, ...partial })) }} />
       </div>
     </div>

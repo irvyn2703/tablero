@@ -191,7 +191,23 @@ h2 { font-size: 1.45rem; margin: 0; }
 }
 
 .menu-toggle,
-.menu-shade { display: none; }
+.menu-shade,
+.desk-toggle { display: none; }
+
+.rail-top { display: contents; }
+
+@media (min-width: 861px) {
+  .rail-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .rail-hide { display: inline-flex; padding: 0.35rem 0.55rem; }
+  .shell.is-collapsed { grid-template-columns: 1fr; }
+  .shell.is-collapsed .rail { display: none; }
+  .shell.is-collapsed .rail-show { display: inline-flex; margin-bottom: 1rem; }
+}
 
 .menu-label {
   position: absolute;
