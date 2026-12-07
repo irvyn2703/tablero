@@ -298,7 +298,7 @@ export function Board() {
     const forCompany = companyId
     const [statusRes, ticketRes, versionRes, versionCategoryRes, categoryRes, linkRes, memberRes, sprintRes] = await Promise.all([
       supabase.from('statuses').select('id, name, kind, position, weight, color, allows_delete').eq('company_id', companyId).order('position'),
-      supabase.from('ticket_rows').select('id, public_number, title, status_id, progress, local_percent, priority, estimate, rank, version_id, assignee_id, sprint_id, parent_id').eq('company_id', companyId).order('rank'),
+      supabase.from('ticket_rows').select('id, public_number, title, contact_name, status_id, progress, local_percent, priority, estimate, rank, version_id, assignee_id, sprint_id, parent_id').eq('company_id', companyId).order('rank'),
       supabase.from('versions').select('id, name, category_id, created_at').eq('company_id', companyId).order('created_at', { ascending: false }),
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
       supabase.from('categories').select('id, name').eq('company_id', companyId).order('name'),
@@ -727,7 +727,9 @@ export function Board() {
     const key = ticketKey(company.ticket_prefix, ticket.public_number).toLowerCase()
     const compact = text.replace(/[\s-]+/g, '')
     const keyCompact = key.replace(/-/g, '')
+    const reporter = (ticket.contact_name || '').toLowerCase()
     return ticket.title.toLowerCase().includes(text)
+      || reporter.includes(text)
       || key.includes(text)
       || keyCompact.includes(compact)
       || String(ticket.public_number).includes(compact)
@@ -855,8 +857,8 @@ export function Board() {
       <label className="board-search">
         <input
           value={query}
-          placeholder="Buscar por clave o título"
-          aria-label="Buscar ticket por clave o título"
+          placeholder="Buscar por clave, título o nombre"
+          aria-label="Buscar ticket por clave, título o nombre"
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
@@ -1007,6 +1009,7 @@ export function Board() {
                   {parentTicket && (
                     <span className="card-of">Hijo de {ticketKey(company.ticket_prefix, parentTicket.public_number)}</span>
                   )}
+                  {ticket.contact_name && <span className="card-of">Lo pidió {ticket.contact_name}</span>}
                   <p>{ticket.title}</p>
                   {categoriesOf(ticket.id).length > 0 && (
                     <span className="card-cats">

@@ -340,6 +340,13 @@ export function Ticket() {
           Hijo de <Link to={`/e/${companyId}/t/${parentTicket.id}`}>{ticketKey(company.ticket_prefix, parentTicket.public_number)} {parentTicket.title}</Link>
         </p>
       )}
+      {(ticket.contact_name || ticket.contact_email) && (
+        <p className="quiet">
+          {ticket.contact_name && <>Lo pidió {ticket.contact_name}</>}
+          {ticket.contact_name && ticket.contact_email && ' · '}
+          {ticket.contact_email}
+        </p>
+      )}
       <TicketChips priority={ticket.priority} estimate={ticket.estimate} />
       <Progress value={ticket.progress} />
       <Alert>{error}</Alert>
@@ -556,7 +563,7 @@ export function Ticket() {
       <Thread
         messages={messages}
         canWrite={editable}
-        reporterLabel="Reporte"
+        reporterLabel={ticket.contact_name || 'Reporte'}
         statusName={statuses.find((status) => status.id === ticket.status_id)?.name}
         busy={busy}
         mark={mark}

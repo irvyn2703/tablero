@@ -60,6 +60,7 @@ export function Intake() {
     who: '',
     needWhere: '',
   })
+  const [reporter, setReporter] = useState('')
   const [email, setEmail] = useState('')
   const [files, setFiles] = useState([])
   const [viewToken, setViewToken] = useState('')
@@ -112,6 +113,11 @@ export function Intake() {
     await run('send', async () => {
       setError('')
       if (viewToken) return sendFiles(viewToken, files)
+      const name = reporter.trim()
+      if (!name) {
+        setError('El nombre es obligatorio.')
+        return false
+      }
       const body = reportBody(kind, answers)
       if (body.length > 8000) {
         setError('El reporte es demasiado largo. Recórtalo un poco.')
@@ -122,6 +128,7 @@ export function Intake() {
         p_title: title,
         p_body: body,
         p_email: email || null,
+        p_name: name,
       })
       if (createError) {
         setError(messageFrom(createError))
@@ -159,6 +166,16 @@ export function Intake() {
       {!link && (
         <form onSubmit={submit}>
           <KindChoice value={kind} onChange={setKind} />
+          <label className="field">
+            <span>Tu nombre</span>
+            <input
+              value={reporter}
+              onChange={(event) => setReporter(event.target.value)}
+              required
+              maxLength={80}
+              autoComplete="name"
+            />
+          </label>
           <label className="field">
             <span>Título</span>
             <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
