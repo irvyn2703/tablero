@@ -1,6 +1,6 @@
 begin;
 
-select plan(86);
+select plan(89);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -610,6 +610,37 @@ select is(
   ),
   0,
   'el alta no anota un cambio de estado'
+);
+
+select is(
+  (
+    public.agent_create_child_ticket(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      (select id from public.tickets where company_id = :'company_id'::uuid and title = 'Ver el cupo'),
+      'Ajustar el cupo',
+      's',
+      1,
+      'pull',
+      'Ana'
+    ) ->> 'assignee'
+  ),
+  'Ana',
+  'el agente crea un hijo'
+);
+
+select is(
+  (select parent_id::text from public.tickets where company_id = :'company_id'::uuid and title = 'Ajustar el cupo'),
+  (select id::text from public.tickets where company_id = :'company_id'::uuid and title = 'Ver el cupo'),
+  'el hijo queda bajo el padre'
+);
+
+select throws_ok(
+  format(
+    $sql$select public.agent_create_child_ticket('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', %L::uuid, 'Nieto', 'm', 3, 'suggest', null)$sql$,
+    (select id from public.tickets where company_id = :'company_id'::uuid and title = 'Ajustar el cupo')
+  ),
+  'P0001',
+  'un hijo no tiene hijos'
 );
 
 insert into public.version_categories (company_id, name)

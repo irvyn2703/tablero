@@ -26,6 +26,7 @@ const server = new McpServer({
     'Si next es solo sugerir, no abras el pull.',
     'Cuando termines, claim si no lo reservaste y move el ticket al estado que te pidan. Si dicen asignación de prioridad, el estado es asignación de prioridad. Después release.',
     'Para registrar un ticket usa create_ticket. El título es obligatorio. Lo demás es opcional y usa los mismos nombres de la ficha: kind ticket o request, priority, estimate, autonomy, assignee por alias, status, sprint y version por nombre, categories y repos por nombre.',
+    'Para partir un ticket usa create_child_ticket con el id del padre. El título es obligatorio. Tamaño, prioridad, autonomía y asignado son opcionales. Un hijo no tiene hijos, ni sprint, ni versión. Los repos se marcan después con assign_repos.',
   ].join(' '),
 })
 
@@ -77,6 +78,27 @@ server.tool(
     p_version: args.version ?? null,
     p_categories: args.categories ?? null,
     p_repos: args.repos ?? null,
+  }),
+)
+
+server.tool(
+  'create_child_ticket',
+  'Registra un hijo de un ticket. parent_id es el id del padre. title es obligatorio. estimate es xs, s, m o l. priority va de 1 urgente a 4 baja. autonomy es suggest, pull o human. assignee es el alias. Si omites uno, queda el valor de un ticket nuevo. Un hijo no tiene hijos, ni sprint, ni versión.',
+  {
+    parent_id: z.string().uuid(),
+    title: z.string(),
+    estimate: z.enum(['xs', 's', 'm', 'l']).optional(),
+    priority: z.number().int().min(1).max(4).optional(),
+    autonomy: z.enum(['suggest', 'pull', 'human']).optional(),
+    assignee: z.string().optional(),
+  },
+  async (args) => call('agent_create_child_ticket', {
+    p_parent_id: args.parent_id,
+    p_title: args.title,
+    p_estimate: args.estimate ?? null,
+    p_priority: args.priority ?? null,
+    p_autonomy: args.autonomy ?? null,
+    p_assignee: args.assignee ?? null,
   }),
 )
 

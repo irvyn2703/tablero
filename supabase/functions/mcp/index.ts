@@ -10,6 +10,7 @@ const instructions = [
   'Si next es solo sugerir, deja la sugerencia y no abras el pull.',
   'Cuando termines, claim si no lo reservaste y move el ticket al estado que te pidan. Si dicen asignación de prioridad, el estado es asignación de prioridad. Después release.',
   'Para registrar un ticket usa create_ticket. El título es obligatorio. Lo demás es opcional y usa los mismos nombres de la ficha: kind ticket o request, priority, estimate, autonomy, assignee por alias, status, sprint y version por nombre, categories y repos por nombre.',
+  'Para partir un ticket usa create_child_ticket con el id del padre. El título es obligatorio. Tamaño, prioridad, autonomía y asignado son opcionales. Un hijo no tiene hijos, ni sprint, ni versión. Los repos se marcan después con assign_repos.',
 ].join(' ')
 
 const tools = [
@@ -33,6 +34,23 @@ const tools = [
         repos: { type: 'array', items: { type: 'string' } },
       },
       required: ['title'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'create_child_ticket',
+    description: 'Registra un hijo de un ticket. parent_id es el id del padre. title es obligatorio. estimate es xs, s, m o l. priority va de 1 urgente a 4 baja. autonomy es suggest, pull o human. assignee es el alias. Si omites uno, queda el valor de un ticket nuevo. Un hijo no tiene hijos, ni sprint, ni versión.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        parent_id: { type: 'string', format: 'uuid' },
+        title: { type: 'string' },
+        estimate: { type: 'string', enum: ['xs', 's', 'm', 'l'] },
+        priority: { type: 'integer', minimum: 1, maximum: 4 },
+        autonomy: { type: 'string', enum: ['suggest', 'pull', 'human'] },
+        assignee: { type: 'string' },
+      },
+      required: ['parent_id', 'title'],
       additionalProperties: false,
     },
   },
@@ -226,6 +244,17 @@ function argumentsFor(name, token, args) {
       p_version: args.version ?? null,
       p_categories: args.categories ?? null,
       p_repos: args.repos ?? null,
+    }]
+  }
+  if (name === 'create_child_ticket') {
+    return ['agent_create_child_ticket', {
+      p_token: token,
+      p_parent_id: args.parent_id,
+      p_title: args.title,
+      p_estimate: args.estimate ?? null,
+      p_priority: args.priority ?? null,
+      p_autonomy: args.autonomy ?? null,
+      p_assignee: args.assignee ?? null,
     }]
   }
   if (name === 'inbox') return ['agent_inbox', { p_token: token, p_status: args.status ?? null }]
