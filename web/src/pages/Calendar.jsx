@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { groupDayMarks, marksByDay } from '../lib/calendarMarks'
-import { canEdit, formatProgress, laneVars, localDateKey, memberName, messageFrom, sprintSpan, ticketKey } from '../lib/format'
+import { builtInPaper, canEdit, formatProgress, laneVars, localDateKey, memberName, messageFrom, paperReads, sprintSpan, statusText, ticketKey } from '../lib/format'
 import { bucketStays, objectiveAnchors, objectiveLanes, sizeLine } from '../lib/sprintStory'
 import { Alert, GithubFace, Progress, TicketChips } from '../components/ui'
 
@@ -328,6 +328,11 @@ export function Calendar() {
     return map
   }, [tickets])
   const statusById = useMemo(() => new Map(statuses.map((status) => [status.id, status])), [statuses])
+  const theme = document.documentElement.dataset.theme || 'light'
+  const statusTone = useMemo(() => {
+    const paper = theme === 'dark' ? '#171512' : (paperReads(company?.background_color) ? company.background_color : builtInPaper)
+    return new Map(statuses.map((status) => [status.name, statusText(status.color, paper)]))
+  }, [statuses, company?.background_color, theme])
   const sprintById = useMemo(() => new Map(sprints.map((sprint) => [sprint.id, sprint])), [sprints])
   const storyBySprintId = useMemo(() => {
     const staysBySprint = new Map()
@@ -440,7 +445,7 @@ export function Calendar() {
                       return (
                         <div key={group.statusName} className={closed ? 'mark closed' : 'mark moved'}>
                           <span className="mark-line">
-                            <span className="closed-title">{group.statusName}</span>
+                            <span className="closed-title" style={{ color: statusTone.get(group.statusName) }}>{group.statusName}</span>
                             {shared && <PercentShift from={sample.from} to={sample.percent} />}
                           </span>
                           <span className="mark-keys">

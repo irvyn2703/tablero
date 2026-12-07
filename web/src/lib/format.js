@@ -123,6 +123,26 @@ export function inkOn(value) {
   return onDark >= onLight ? darkInk : lightInk
 }
 
+function mixHex(from, toward, amount) {
+  const blend = (start) => {
+    const source = parseInt(from.slice(start, start + 2), 16)
+    const target = parseInt(toward.slice(start, start + 2), 16)
+    return Math.round(source + (target - source) * amount).toString(16).padStart(2, '0')
+  }
+  return `#${blend(1)}${blend(3)}${blend(5)}`
+}
+
+export function statusText(value, paper) {
+  const ground = hexColor(paper)
+  const toward = luminance(ground) > 0.4 ? darkInk : lightInk
+  let current = hexColor(value)
+  for (let step = 0; step < 12; step += 1) {
+    if (contrast(luminance(current), luminance(ground)) >= minContrast) return current
+    current = mixHex(current, toward, 0.2)
+  }
+  return current
+}
+
 export function laneVars(value) {
   const background = hexColor(value)
   return { '--lane': background, '--lane-ink': inkOn(background) }
