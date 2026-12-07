@@ -665,6 +665,7 @@ h2 { font-size: 1.45rem; margin: 0; }
 
 .release-new {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.55rem;
 }
@@ -718,6 +719,20 @@ h2 { font-size: 1.45rem; margin: 0; }
   font-size: 2rem;
   line-height: 0.95;
   overflow-wrap: anywhere;
+}
+
+.release-dates {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.release-dates .field { flex: 1; }
+
+.release-when {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
 
 .release-count {

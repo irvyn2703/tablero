@@ -28,6 +28,22 @@ function storePickedCats(userId, companyId, next) {
   }
 }
 
+function dayLabel(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value || '')
+  if (!match) return ''
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  return new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
+
+function versionWhen(version) {
+  const start = dayLabel(version.starts_on)
+  const end = dayLabel(version.ends_on)
+  if (start && end) return `${start} al ${end}`
+  if (start) return `Desde ${start}`
+  if (end) return `Hasta ${end}`
+  return 'Sin fechas'
+}
+
 export function Versions() {
   const { companyId } = useParams()
   const { company, role, session } = useOutletContext()
@@ -38,6 +54,8 @@ export function Versions() {
   const [pickedCats, setPickedCats] = useState(() => readPickedCats(userId, companyId))
   const [tickets, setTickets] = useState([])
   const [name, setName] = useState('')
+  const [starts, setStarts] = useState('')
+  const [ends, setEnds] = useState('')
   const [categoryName, setCategoryName] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [picked, setPicked] = useState({})
@@ -48,7 +66,7 @@ export function Versions() {
     const forUser = userId
     const forCompany = companyId
     const [versionRes, categoryRes, ticketRes] = await Promise.all([
-      supabase.from('versions').select('id, name, category_id, created_at').eq('company_id', companyId).order('created_at', { ascending: false }),
+      supabase.from('versions').select('id, name, category_id, starts_on, ends_on, created_at').eq('company_id', companyId).order('created_at', { ascending: false }),
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
       supabase.from('ticket_rows').select('id, public_number, title, status_kind, status_name, version_id, rank, parent_id').eq('company_id', companyId).order('rank'),
     ])
@@ -148,18 +166,52 @@ export function Versions() {
         setError('La versión lleva nombre.')
         return false
       }
+      if (!starts || !ends) {
+        setError('La versión lleva inicio y fin.')
+        return false
+      }
+      if (ends < starts) {
+        setError('El fin va después del inicio.')
+        return false
+      }
       const { error: insertError } = await supabase.from('versions').insert({
         company_id: companyId,
         name: name.trim(),
         category_id: categoryId,
+        starts_on: starts,
+        ends_on: ends,
       })
       if (insertError) {
         setError(insertError.code === '23505' ? 'Ya existe esa versión en esa categoría.' : messageFrom(insertError))
         return false
       }
       setName('')
+      setStarts('')
+      setEnds('')
       await load()
     }, 'Versión agregada.')
+  }
+
+  function saveSpan(version, startsOn, endsOn) {
+    const start = startsOn || null
+    const end = endsOn || null
+    if (start && end && end < start) {
+      setError('El fin va después del inicio.')
+      return
+    }
+    return run(`dates-${version.id}`, async () => {
+      setError('')
+      const { error: updateError } = await supabase
+        .from('versions')
+        .update({ starts_on: start, ends_on: end })
+        .eq('id', version.id)
+        .eq('company_id', companyId)
+      if (updateError) {
+        setError(messageFrom(updateError))
+        return false
+      }
+      await load()
+    }, 'Fechas guardadas.')
   }
 
   function place(versionId) {
@@ -298,6 +350,14 @@ export function Versions() {
                 required
               />
             </label>
+            <label className="field">
+              <span>Inicio</span>
+              <input type="date" value={starts} onChange={(event) => setStarts(event.target.value)} required />
+            </label>
+            <label className="field">
+              <span>Fin</span>
+              <input type="date" value={ends} onChange={(event) => setEnds(event.target.value)} required />
+            </label>
             <ActionButton name="add" busy={busy} pending="Agregando…" className="btn" type="submit">
               Agregar
             </ActionButton>
@@ -379,6 +439,29 @@ export function Versions() {
                     )
                     : <p className="kicker">{lane.name}</p>}
                   <h2>{version.name}</h2>
+                  {editable
+                    ? (
+                      <div className="release-dates">
+                        <label className="field">
+                          <span className="quiet">Inicio</span>
+                          <input
+                            type="date"
+                            value={version.starts_on || ''}
+                            onChange={(event) => saveSpan(version, event.target.value, version.ends_on)}
+                          />
+                        </label>
+                        <label className="field">
+                          <span className="quiet">Fin</span>
+                          <input
+                            type="date"
+                            value={version.ends_on || ''}
+                            onChange={(event) => saveSpan(version, version.starts_on, event.target.value)}
+                          />
+                        </label>
+                      </div>
+                    )
+                    : <p className="release-when">{versionWhen(version)}</p>}
+                  <Done name={`dates-${version.id}`} mark={mark}>{done}</Done>
                 </div>
                 <span className="release-count">{count}</span>
               </header>
