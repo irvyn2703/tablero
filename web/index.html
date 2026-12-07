@@ -9,6 +9,33 @@
     <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect fill='%231c3d34' width='32' height='32'/><rect fill='%23f4f1ea' x='14' y='6' width='4' height='20'/></svg>" />
     <title>Tablero</title>
+    <script>
+      (function () {
+        var id = "__BUILD_ID__"
+        var base = "__BASE__"
+        var redirect = sessionStorage.getItem("tablero-redirect")
+        if (redirect) {
+          sessionStorage.removeItem("tablero-redirect")
+          history.replaceState(null, "", redirect)
+        }
+        function check() {
+          if (id === "dev") return
+          fetch(base + "version.json", { cache: "no-store" })
+            .then(function (response) { return response.ok ? response.json() : null })
+            .then(function (data) {
+              if (!data || !data.id || data.id === id) return
+              if (sessionStorage.getItem("tablero-build") === data.id) return
+              sessionStorage.setItem("tablero-build", data.id)
+              location.reload()
+            })
+            .catch(function () {})
+        }
+        check()
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") check()
+        })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
