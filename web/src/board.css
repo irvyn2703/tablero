@@ -299,10 +299,10 @@ button.dispatch-cell.is-open:hover:not(:disabled) {
 }
 
 .local-percent strong {
-  min-width: 2.4rem;
+  width: 3rem;
   font-variant-numeric: tabular-nums;
   font-size: 0.78rem;
-  text-align: right;
+  text-align: center;
 }
 
 .local-percent .btn {

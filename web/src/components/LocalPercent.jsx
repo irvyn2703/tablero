@@ -14,11 +14,11 @@ export function LocalPercent({ value, disabled, onChange }) {
 
   return (
     <div className="local-percent">
-      <span>Este estado</span>
+      <span>Avance</span>
       <button
         className="btn quiet"
         type="button"
-        aria-label="Bajar el porcentaje del estado"
+        aria-label="Bajar el avance"
         disabled={disabled || down === current}
         onClick={() => onChange(down)}
       >
@@ -28,7 +28,7 @@ export function LocalPercent({ value, disabled, onChange }) {
       <button
         className="btn quiet"
         type="button"
-        aria-label="Subir el porcentaje del estado"
+        aria-label="Subir el avance"
         disabled={disabled || up === current}
         onClick={() => onChange(up)}
       >
