@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { assigneeLabel, canEdit, formatProgress, laneVars, memberName, messageFrom, sprintSpan, ticketKey } from '../lib/format'
 import { discardTicket } from '../lib/files'
 import { CardDispatch } from '../components/CardDispatch'
+import { LocalPercent } from '../components/LocalPercent'
 import { ActionButton, Alert, Done, Progress, TicketChips, useFeedback } from '../components/ui'
 
 const PAGE = 12
@@ -688,6 +689,26 @@ export function Board() {
     return sprintSpan(sprint) || sprint.name
   }
 
+  function saveLocal(ticket, next) {
+    return run(`local-${ticket.id}`, async () => {
+      setError('')
+      setTickets((current) => current.map((item) => (
+        item.id === ticket.id ? { ...item, local_percent: next } : item
+      )))
+      const { error: progressError } = await supabase.rpc('set_ticket_progress', {
+        p_ticket_id: ticket.id,
+        p_status_id: ticket.status_id,
+        p_local: next,
+      })
+      if (progressError) {
+        setError(messageFrom(progressError))
+        await load()
+        return false
+      }
+      await load()
+    }, 'Avance guardado.')
+  }
+
   function assign(ticketId, field, value) {
     const column = { assignee: 'assignee_id', version: 'version_id', sprint: 'sprint_id' }[field]
     if (!column) return undefined
@@ -1019,8 +1040,17 @@ export function Board() {
                     </span>
                   )}
                   <TicketChips priority={ticket.priority} estimate={ticket.estimate} />
-                  <Progress value={ticket.progress} />
                 </Link>
+                <div className="card-meter">
+                  <Progress value={ticket.progress} />
+                  {editable && !isParent && status.kind !== 'close' && (
+                    <LocalPercent
+                      value={ticket.local_percent}
+                      disabled={Boolean(busy)}
+                      onChange={(next) => saveLocal(ticket, next)}
+                    />
+                  )}
+                </div>
                 <CardDispatch
                   editable={editable}
                   isChild={Boolean(ticket.parent_id)}

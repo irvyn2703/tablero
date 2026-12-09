@@ -278,6 +278,40 @@ button.dispatch-cell.is-open:hover:not(:disabled) {
   font-size: 0.82rem;
 }
 
+.card-meter {
+  margin-top: 0.55rem;
+}
+
+.local-percent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 0.35rem;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+.local-percent span {
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.local-percent strong {
+  min-width: 2.4rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  text-align: right;
+}
+
+.local-percent .btn {
+  width: 1.7rem;
+  min-height: 1.7rem;
+  padding: 0;
+  line-height: 1;
+}
+
 .card-body p {
   margin: 0.28rem 0 0.55rem;
   font-family: var(--serif);
