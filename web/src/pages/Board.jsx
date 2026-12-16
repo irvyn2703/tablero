@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { assigneeLabel, canEdit, formatProgress, laneVars, memberName, messageFrom, sprintSpan, ticketKey } from '../lib/format'
+import { assigneeLabel, canEdit, cleanApproxTime, formatProgress, laneVars, memberName, messageFrom, sprintSpan, ticketKey } from '../lib/format'
 import { discardTicket } from '../lib/files'
 import { CardDispatch } from '../components/CardDispatch'
 import { LocalPercent } from '../components/LocalPercent'
-import { ActionButton, Alert, Done, Progress, TicketChips, useFeedback } from '../components/ui'
+import { ActionButton, Alert, Done, HotfixTape, Progress, TicketChips, useFeedback } from '../components/ui'
 
 const PAGE = 12
 const UNCATEGORIZED = 'none'
@@ -730,6 +730,23 @@ export function Board() {
     }, saved)
   }
 
+  function saveTime(ticketId, value) {
+    const next = cleanApproxTime(value)
+    return run(`time-${ticketId}`, async () => {
+      setError('')
+      setTickets((current) => current.map((item) => (
+        item.id === ticketId ? { ...item, approx_time: next } : item
+      )))
+      const { error: updateError } = await supabase.from('tickets').update({ approx_time: next }).eq('id', ticketId)
+      if (updateError) {
+        setError(messageFrom(updateError))
+        load()
+        return false
+      }
+      loadGen.current += 1
+    }, 'Tiempo guardado.')
+  }
+
   function categoriesOf(ticketId) {
     const ids = links.filter((link) => link.ticket_id === ticketId).map((link) => link.category_id)
     return categories.filter((category) => ids.includes(category.id))
@@ -1001,6 +1018,7 @@ export function Board() {
                 data-status={status.id}
                 key={ticket.id}
               >
+                {ticket.hotfix && <HotfixTape />}
                 {isParent && <p className="card-banner">Padre</p>}
                 <div className="card-top">
                   {editable && (
@@ -1039,7 +1057,7 @@ export function Board() {
                       ))}
                     </span>
                   )}
-                  <TicketChips priority={ticket.priority} estimate={ticket.estimate} time={ticket.approx_time} hotfix={ticket.hotfix} />
+                  <TicketChips priority={ticket.priority} estimate={ticket.estimate} />
                 </Link>
                 <div className="card-meter">
                   <Progress value={ticket.progress} />
@@ -1055,6 +1073,8 @@ export function Board() {
                   editable={editable}
                   isChild={Boolean(ticket.parent_id)}
                   disabled={Boolean(busy)}
+                  time={ticket.approx_time}
+                  onTime={(value) => saveTime(ticket.id, value)}
                   assigneeId={ticket.assignee_id}
                   assigneeName={ticket.assignee_id ? assigneeLabel(assigneeById, ticket.assignee_id) : ''}
                   members={members}

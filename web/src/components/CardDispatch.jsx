@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { localDateKey, memberName, sprintSpan } from '../lib/format'
+import { cleanApproxTime, localDateKey, memberName, sprintSpan } from '../lib/format'
 import { GithubFace } from './ui'
 import { sprintChoices, versionGroups } from './PlanFields'
 
@@ -97,10 +97,98 @@ function menuSpot(node) {
   }
 }
 
+function TimeCell({ value, editable, disabled, onSave, onOpen }) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const skip = useRef(false)
+  const inputRef = useRef(null)
+  const shown = String(value ?? '').trim()
+
+  useEffect(() => {
+    if (editing) inputRef.current?.select()
+  }, [editing])
+
+  function commit() {
+    if (skip.current) {
+      skip.current = false
+      setEditing(false)
+      return
+    }
+    setEditing(false)
+    const next = cleanApproxTime(draft)
+    if (next === cleanApproxTime(shown)) return
+    onSave(next)
+  }
+
+  function onKey(event) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      event.currentTarget.blur()
+    }
+    if (event.key === 'Escape') {
+      skip.current = true
+      setDraft(shown)
+      setEditing(false)
+    }
+  }
+
+  const className = [
+    'dispatch-cell',
+    shown ? 'is-time' : 'is-empty',
+    editing ? 'is-writing' : '',
+  ].filter(Boolean).join(' ')
+  const label = shown || 'Sin estimar'
+
+  if (editing) {
+    return (
+      <label className={className}>
+        <span className="dispatch-kicker">Tiempo</span>
+        <input
+          ref={inputRef}
+          className="dispatch-time"
+          value={draft}
+          maxLength={40}
+          placeholder="1 semana y 2 días"
+          aria-label="Tiempo aproximado"
+          disabled={disabled}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={onKey}
+        />
+      </label>
+    )
+  }
+
+  const body = (
+    <>
+      <span className="dispatch-kicker">Tiempo</span>
+      <span className="dispatch-value">{label}</span>
+    </>
+  )
+  if (!editable) return <span className={className}>{body}</span>
+  return (
+    <button
+      className={className}
+      type="button"
+      disabled={disabled}
+      aria-label={shown ? `Tiempo aproximado: ${shown}` : 'Tiempo aproximado. Sin estimar'}
+      onClick={() => {
+        onOpen('')
+        setDraft(shown)
+        setEditing(true)
+      }}
+    >
+      {body}
+    </button>
+  )
+}
+
 export function CardDispatch({
   editable,
   isChild,
   disabled,
+  time,
+  onTime,
   assigneeId,
   assigneeName,
   members,
@@ -223,6 +311,7 @@ export function CardDispatch({
       className={fields.length === 1 ? 'dispatch is-solo' : 'dispatch'}
       ref={rootRef}
     >
+      <TimeCell value={time} editable={editable} disabled={disabled} onSave={onTime} onOpen={onOpen} />
       {fields.map((field) => {
         const value = values[field.id]
         const kicker = value.kicker || field.kicker

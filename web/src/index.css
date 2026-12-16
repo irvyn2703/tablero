@@ -16,6 +16,8 @@
   --brass: #8d6b3a;
   --danger: #7c2e2e;
   --danger-soft: #f8ebe6;
+  --tape: #e2b340;
+  --tape-ink: #1c1915;
   --on-pine: #f7f4ee;
   color-scheme: light;
   --serif: "Newsreader", "Iowan Old Style", Palatino, "Palatino Linotype", serif;
@@ -1210,6 +1212,8 @@ h2 { font-size: 1.45rem; margin: 0; }
   --brass: #e0c089;
   --danger: #f0b0a8;
   --danger-soft: #3a2420;
+  --tape: #e2b340;
+  --tape-ink: #1c1915;
   --on-pine: #141210;
 }
 

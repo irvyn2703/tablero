@@ -8,7 +8,7 @@ import { FilePicker, SavedFiles } from '../components/Files'
 import { RepoChecks } from '../components/RepoChecks'
 import { SprintField, VersionField } from '../components/PlanFields'
 import { Thread } from '../components/Thread'
-import { ActionButton, Alert, Done, GithubFace, Progress, Secret, TicketChips, useFeedback, writeClipboard } from '../components/ui'
+import { ActionButton, Alert, Done, GithubFace, HotfixTape, Progress, Secret, TicketChips, useFeedback, writeClipboard } from '../components/ui'
 
 function ChildComposer({ ticketId, members, busy, mark, done, run, onError, onCreated }) {
   const [title, setTitle] = useState('')
@@ -313,6 +313,7 @@ export function Ticket() {
         {logoUrl && <img className="report-logo" src={logoUrl} alt="" />}
         <Link className="kicker" to={`/e/${companyId}`}>{company.name}</Link>
       </p>
+      {ticket.hotfix && <HotfixTape where="page" />}
       <div className="row">
         <h1>{ticketKey(company.ticket_prefix, ticket.public_number)} {ticket.title}</h1>
         <div className="cluster">
@@ -349,7 +350,7 @@ export function Ticket() {
           {ticket.contact_email}
         </p>
       )}
-      <TicketChips priority={ticket.priority} estimate={ticket.estimate} time={ticket.approx_time} hotfix={ticket.hotfix} />
+      <TicketChips priority={ticket.priority} estimate={ticket.estimate} />
       <Progress value={ticket.progress} />
       <Alert>{error}</Alert>
       <form onSubmit={saveFields} className="panel" style={{ marginTop: '1rem' }}>

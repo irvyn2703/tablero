@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { groupDayMarks, marksByDay } from '../lib/calendarMarks'
 import { builtInPaper, canEdit, formatProgress, laneVars, localDateKey, memberName, messageFrom, paperReads, sprintSpan, statusText, ticketKey } from '../lib/format'
 import { bucketStays, objectiveAnchors, objectiveLanes, sizeLine } from '../lib/sprintStory'
-import { Alert, GithubFace, Progress, TicketChips } from '../components/ui'
+import { Alert, GithubFace, HotfixTape, Progress, TicketChips } from '../components/ui'
 
 const weekday = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
@@ -39,17 +39,19 @@ function StoryLine({ ticket, company, assignee, github, extra, done, status }) {
       <Link className={done ? 'story-line is-done' : 'story-line'} to={`../t/${ticket.id}`}>
         <span className="closed-key">{ticketKey(company.ticket_prefix, ticket.public_number)}</span>
         <span className="sprint-copy">
+          {ticket.hotfix && <HotfixTape where="line" />}
           <span className="sprint-title">{ticket.title}</span>
           <span className="sprint-meta quiet">
             <span className="sprint-who">
               <GithubFace login={github} name={assignee} />
               <span>{assignee}</span>
             </span>
+            {String(ticket.approx_time || '').trim() && <span>{ticket.approx_time.trim()}</span>}
             {extra && <span className="story-next">{extra}</span>}
           </span>
         </span>
       </Link>
-      <TicketChips priority={ticket.priority} estimate={ticket.estimate} time={ticket.approx_time} hotfix={ticket.hotfix} />
+      <TicketChips priority={ticket.priority} estimate={ticket.estimate} />
       <span className="story-status" style={laneVars(status?.color)} title={name}>
         <span className="status-dot" aria-hidden="true" />
         <span>{name}</span>
@@ -90,6 +92,7 @@ function Bucket({ title, tickets, company, assigneeOf, statusOf, done, extraFor,
                         <li key={child.id}>
                           <Link className="story-line" to={`../t/${child.id}`}>
                             <span className="closed-key">{ticketKey(company.ticket_prefix, child.public_number)}</span>
+                            {child.hotfix && <HotfixTape where="line" />}
                             <span className="sprint-title">{child.title}</span>
                           </Link>
                           <span className="story-status" style={laneVars(status?.color)} title={name}>
