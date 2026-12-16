@@ -38,8 +38,8 @@ function StoryLine({ ticket, company, assignee, github, extra, done, status }) {
     <>
       <Link className={done ? 'story-line is-done' : 'story-line'} to={`../t/${ticket.id}`}>
         <span className="closed-key">{ticketKey(company.ticket_prefix, ticket.public_number)}</span>
+        {ticket.hotfix && <HotfixTape where="key" />}
         <span className="sprint-copy">
-          {ticket.hotfix && <HotfixTape where="line" />}
           <span className="sprint-title">{ticket.title}</span>
           <span className="sprint-meta quiet">
             <span className="sprint-who">
@@ -92,7 +92,7 @@ function Bucket({ title, tickets, company, assigneeOf, statusOf, done, extraFor,
                         <li key={child.id}>
                           <Link className="story-line" to={`../t/${child.id}`}>
                             <span className="closed-key">{ticketKey(company.ticket_prefix, child.public_number)}</span>
-                            {child.hotfix && <HotfixTape where="line" />}
+                            {child.hotfix && <HotfixTape where="key" />}
                             <span className="sprint-title">{child.title}</span>
                           </Link>
                           <span className="story-status" style={laneVars(status?.color)} title={name}>
@@ -144,7 +144,10 @@ function BarMarks({ buckets, company }) {
         <span key={key} className={`bar-mark mark-${key}`}>
           <span className="bar-mark-name">{title}</span>
           {tickets.map((ticket) => (
-            <span key={ticket.id} className="closed-key">{ticketKey(company.ticket_prefix, ticket.public_number)}</span>
+            <span key={ticket.id} className="hotfix-pair">
+              <span className="closed-key">{ticketKey(company.ticket_prefix, ticket.public_number)}</span>
+              {ticket.hotfix && <HotfixTape where="key" />}
+            </span>
           ))}
         </span>
       ))}
@@ -463,6 +466,7 @@ export function Calendar() {
                                     </>
                                   )}
                                   <span className="closed-key">{ticketKey(company.ticket_prefix, mark.public_number)}</span>
+                                  {mark.hotfix && <HotfixTape where="key" />}
                                   {!shared && <PercentShift from={mark.from} to={mark.percent} />}
                                 </Link>
                               )

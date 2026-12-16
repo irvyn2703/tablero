@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { canEdit, messageFrom, ticketKey } from '../lib/format'
-import { ActionButton, Alert, Done, useFeedback } from '../components/ui'
+import { ActionButton, Alert, Done, HotfixTape, useFeedback } from '../components/ui'
 
 const UNCATEGORIZED = 'none'
 
@@ -68,7 +68,7 @@ export function Versions() {
     const [versionRes, categoryRes, ticketRes] = await Promise.all([
       supabase.from('versions').select('id, name, category_id, starts_on, ends_on, created_at').eq('company_id', companyId).order('created_at', { ascending: false }),
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
-      supabase.from('ticket_rows').select('id, public_number, title, status_kind, status_name, version_id, rank, parent_id').eq('company_id', companyId).order('rank'),
+      supabase.from('ticket_rows').select('id, public_number, title, status_kind, status_name, version_id, rank, parent_id, hotfix').eq('company_id', companyId).order('rank'),
     ])
     const failed = [versionRes, categoryRes, ticketRes].find((item) => item.error)
     if (failed) setError(messageFrom(failed.error))
@@ -474,12 +474,14 @@ export function Versions() {
                         <div>
                           <Link to={`/e/${companyId}/t/${ticket.id}`}>
                             <em>{ticketKey(company.ticket_prefix, ticket.public_number)}</em>
+                            {ticket.hotfix && <HotfixTape where="key" />}
                             <span>{ticket.title}</span>
                           </Link>
                           {childrenOf(ticket.id).length > 0 && (
                             <p className="release-kids">
                               {childrenOf(ticket.id).map((child) => (
                                 <Link key={child.id} to={`/e/${companyId}/t/${child.id}`}>
+                                  {child.hotfix && <HotfixTape where="key" />}
                                   {ticketKey(company.ticket_prefix, child.public_number)} {child.status_name}
                                 </Link>
                               ))}
@@ -513,7 +515,7 @@ export function Versions() {
                       <option value="">{loose.length === 0 ? 'No hay pendientes' : 'Elegir'}</option>
                       {loose.map((ticket) => (
                         <option key={ticket.id} value={ticket.id}>
-                          {ticketKey(company.ticket_prefix, ticket.public_number)} {ticket.title}
+                          {ticket.hotfix ? 'Hot-fix · ' : ''}{ticketKey(company.ticket_prefix, ticket.public_number)} {ticket.title}
                         </option>
                       ))}
                     </select>

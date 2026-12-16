@@ -113,6 +113,26 @@
 
 .hotfix-tape.is-line { margin: 0 0 0.25rem; }
 
+.hotfix-tape.is-key {
+  display: inline-flex;
+  flex: none;
+  width: fit-content;
+  margin: 0;
+  padding: 0.06rem 0.22rem;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  vertical-align: baseline;
+}
+
+.hotfix-tape.is-key > span { padding: 0 0.22rem; }
+
+.hotfix-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  max-width: 100%;
+}
+
 .card-of {
   display: block;
   margin-bottom: 0.2rem;

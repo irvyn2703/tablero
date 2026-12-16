@@ -788,6 +788,13 @@ h2 { font-size: 1.45rem; margin: 0; }
   font-weight: 700;
 }
 
+.release a .hotfix-tape,
+.release-kids a .hotfix-tape {
+  flex: none;
+  min-width: max-content;
+  white-space: nowrap;
+}
+
 .release-kids {
   display: flex;
   flex-wrap: wrap;
