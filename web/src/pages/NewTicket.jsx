@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { absolutePath, supabase } from '../lib/supabase'
-import { autonomyLabel, canEdit, estimateLabel, kindName, memberName, messageFrom, priorityLabel } from '../lib/format'
+import { autonomyLabel, canEdit, cleanApproxTime, estimateLabel, kindName, memberName, messageFrom, priorityLabel } from '../lib/format'
 import { takeFiles, uploadTicketFiles } from '../lib/files'
 import { useLogoUrl } from '../lib/logo'
 import { FilePicker } from '../components/Files'
@@ -18,6 +18,8 @@ export function NewTicket() {
   const [body, setBody] = useState('')
   const [priority, setPriority] = useState('3')
   const [estimate, setEstimate] = useState('m')
+  const [approxTime, setApproxTime] = useState('')
+  const [hotfix, setHotfix] = useState(false)
   const [autonomy, setAutonomy] = useState('suggest')
   const [assigneeId, setAssigneeId] = useState('')
   const [statusId, setStatusId] = useState('')
@@ -100,6 +102,8 @@ export function NewTicket() {
         priority: Number(priority),
         estimate,
         autonomy,
+        approx_time: cleanApproxTime(approxTime),
+        hotfix,
         assignee_id: assigneeId || null,
         sprint_id: sprintId || null,
         version_id: versionId || null,
@@ -234,6 +238,20 @@ export function NewTicket() {
             <select value={estimate} onChange={(event) => setEstimate(event.target.value)} disabled={Boolean(busy)}>
               {Object.entries(estimateLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+          </label>
+          <label className="field">
+            <span>Tiempo aproximado</span>
+            <input
+              value={approxTime}
+              onChange={(event) => setApproxTime(event.target.value)}
+              maxLength={40}
+              placeholder="1 semana y 2 días"
+              disabled={Boolean(busy)}
+            />
+          </label>
+          <label className="check-row">
+            <input type="checkbox" checked={hotfix} onChange={(event) => setHotfix(event.target.checked)} disabled={Boolean(busy)} />
+            <span>Hot-fix</span>
           </label>
           <label className="field">
             <span>Autonomía</span>

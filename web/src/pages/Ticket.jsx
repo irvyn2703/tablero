@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { absolutePath, supabase } from '../lib/supabase'
-import { autonomyLabel, canEdit, estimateLabel, formatProgress, formatWhen, memberName, messageFrom, priorityLabel, ticketKey } from '../lib/format'
+import { autonomyLabel, canEdit, cleanApproxTime, estimateLabel, formatProgress, formatWhen, memberName, messageFrom, priorityLabel, ticketKey } from '../lib/format'
 import { discardTicket, openTicketFile, takeFiles, uploadTicketFiles } from '../lib/files'
 import { useLogoUrl } from '../lib/logo'
 import { FilePicker, SavedFiles } from '../components/Files'
@@ -232,6 +232,8 @@ export function Ticket() {
         priority: Number(ticket.priority),
         estimate: ticket.estimate,
         autonomy: ticket.autonomy,
+        approx_time: cleanApproxTime(ticket.approx_time),
+        hotfix: Boolean(ticket.hotfix),
         assignee_id: ticket.assignee_id || null,
         sprint_id: ticket.parent_id ? null : (ticket.sprint_id || null),
         version_id: ticket.parent_id ? null : (ticket.version_id || null),
@@ -347,7 +349,7 @@ export function Ticket() {
           {ticket.contact_email}
         </p>
       )}
-      <TicketChips priority={ticket.priority} estimate={ticket.estimate} />
+      <TicketChips priority={ticket.priority} estimate={ticket.estimate} time={ticket.approx_time} hotfix={ticket.hotfix} />
       <Progress value={ticket.progress} />
       <Alert>{error}</Alert>
       <form onSubmit={saveFields} className="panel" style={{ marginTop: '1rem' }}>
@@ -367,6 +369,25 @@ export function Ticket() {
             <select value={ticket.estimate} onChange={(event) => patch({ estimate: event.target.value })} disabled={!editable}>
               {Object.entries(estimateLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+          </label>
+          <label className="field">
+            <span>Tiempo aproximado</span>
+            <input
+              value={ticket.approx_time ?? ''}
+              onChange={(event) => patch({ approx_time: event.target.value })}
+              maxLength={40}
+              placeholder="1 semana y 2 días"
+              disabled={!editable}
+            />
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={Boolean(ticket.hotfix)}
+              onChange={(event) => patch({ hotfix: event.target.checked })}
+              disabled={!editable}
+            />
+            <span>Hot-fix</span>
           </label>
           <label className="field">
             <span>Autonomía</span>

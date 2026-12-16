@@ -25,13 +25,16 @@ export function Progress({ value }) {
   )
 }
 
-export function TicketChips({ priority, estimate }) {
+export function TicketChips({ priority, estimate, time, hotfix }) {
   const level = Number(priority) || 3
   const tone = level === 1 ? 'is-urgent' : level === 2 ? 'is-high' : level === 4 ? 'is-low' : ''
+  const written = String(time ?? '').trim()
   return (
     <span className="chips">
+      {hotfix && <span className="chip is-urgent">Hot-fix</span>}
       <span className={tone ? `chip ${tone}` : 'chip'}>{priorityLabel[level] || 'Normal'}</span>
       <span className="chip">{estimateLabel[estimate] || 'Mediano'}</span>
+      {written && <span className="chip">{written}</span>}
     </span>
   )
 }

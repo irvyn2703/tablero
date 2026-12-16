@@ -1,6 +1,6 @@
 begin;
 
-select plan(96);
+select plan(100);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -909,6 +909,37 @@ select is(
   'sin hijos el porcentaje local vuelve a cero'
 );
 select is(private.measure_progress(:'parent_id'::uuid), 0::numeric, 'sin hijos la barra vuelve a cero');
+
+select is(
+  (select hotfix from public.tickets where id = :'ticket_id'::uuid),
+  false,
+  'un ticket nuevo no es hot-fix'
+);
+
+select throws_ok(
+  format(
+    $sql$update public.tickets set approx_time = %L where id = %L::uuid$sql$,
+    repeat('a', 41),
+    :'ticket_id'
+  ),
+  '23514',
+  'el tiempo aproximado cabe en 40 caracteres'
+);
+
+update public.tickets
+set approx_time = '1 semana y 2 días', hotfix = true
+where id = :'ticket_id'::uuid;
+
+select is(
+  (select approx_time from public.tickets where id = :'ticket_id'::uuid),
+  '1 semana y 2 días',
+  'el ticket guarda el tiempo escrito'
+);
+select is(
+  (select hotfix from public.tickets where id = :'ticket_id'::uuid),
+  true,
+  'el ticket puede marcarse como hot-fix'
+);
 
 select set_config(
   'request.jwt.claims',

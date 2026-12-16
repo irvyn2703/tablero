@@ -27,6 +27,11 @@ export const estimateLabel = {
   l: 'Grande',
 }
 
+export function cleanApproxTime(value) {
+  const text = String(value ?? '').trim()
+  return text || null
+}
+
 export const autonomyLabel = {
   suggest: 'Sugerir',
   pull: 'Abrir pull',

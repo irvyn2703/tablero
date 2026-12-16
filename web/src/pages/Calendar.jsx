@@ -49,7 +49,7 @@ function StoryLine({ ticket, company, assignee, github, extra, done, status }) {
           </span>
         </span>
       </Link>
-      <TicketChips priority={ticket.priority} estimate={ticket.estimate} />
+      <TicketChips priority={ticket.priority} estimate={ticket.estimate} time={ticket.approx_time} hotfix={ticket.hotfix} />
       <span className="story-status" style={laneVars(status?.color)} title={name}>
         <span className="status-dot" aria-hidden="true" />
         <span>{name}</span>
@@ -262,7 +262,7 @@ export function Calendar() {
       supabase.from('objectives').select('id, name, category_id').eq('company_id', companyId).order('name'),
       supabase.from('categories').select('id, name').eq('company_id', companyId).order('name'),
       supabase.from('ticket_sprint_stays').select('ticket_id, sprint_id, outcome').eq('company_id', companyId),
-      supabase.from('ticket_rows').select('id, public_number, title, sprint_id, progress, assignee_id, priority, estimate, status_id, status_name, parent_id').eq('company_id', companyId),
+      supabase.from('ticket_rows').select('id, public_number, title, sprint_id, progress, assignee_id, priority, estimate, approx_time, hotfix, status_id, status_name, parent_id').eq('company_id', companyId),
       supabase.from('statuses').select('id, name, color').eq('company_id', companyId),
       supabase.from('ticket_events').select('ticket_id, body, created_at').eq('company_id', companyId).order('created_at'),
       supabase.from('company_members').select('user_id, alias, github').eq('company_id', companyId),
