@@ -4,11 +4,42 @@ import { absolutePath, supabase } from '../lib/supabase'
 import { isAdmin, messageFrom } from '../lib/format'
 import { ActionButton, Alert, Done, Secret, useFeedback, writeClipboard } from '../components/ui'
 
+const linkKinds = [
+  { id: 'both', name: 'Tickets y requerimientos', hint: 'Errores e ideas' },
+  { id: 'ticket', name: 'Solo tickets', hint: 'Solo errores' },
+]
+
+function linkKindName(id) {
+  return linkKinds.find((item) => item.id === id)?.name || linkKinds[0].name
+}
+
+function LinkKindChoice({ value, onChange }) {
+  return (
+    <fieldset className="kinds">
+      <legend>Qué acepta</legend>
+      {linkKinds.map((item) => (
+        <label className="kind" key={item.id}>
+          <input
+            type="radio"
+            name="link-kind"
+            value={item.id}
+            checked={value === item.id}
+            onChange={() => onChange(item.id)}
+          />
+          <strong>{item.name}</strong>
+          <span>{item.hint}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 export function Links() {
   const { companyId } = useParams()
   const { role } = useOutletContext()
   const [links, setLinks] = useState([])
   const [label, setLabel] = useState('')
+  const [kinds, setKinds] = useState('both')
   const [secret, setSecret] = useState('')
   const [copiedId, setCopiedId] = useState('')
   const [error, setError] = useState('')
@@ -24,7 +55,7 @@ export function Links() {
   }
 
   async function load() {
-    const { data, error: loadError } = await supabase.from('intake_links').select('id, label, active, hourly_limit, token').eq('company_id', companyId).order('created_at', { ascending: false })
+    const { data, error: loadError } = await supabase.from('intake_links').select('id, label, active, hourly_limit, token, kinds').eq('company_id', companyId).order('created_at', { ascending: false })
     if (loadError) setError(messageFrom(loadError))
     else setLinks(data ?? [])
   }
@@ -38,6 +69,7 @@ export function Links() {
       const { data, error: createError } = await supabase.rpc('create_intake_link', {
         p_company_id: companyId,
         p_label: label,
+        p_kinds: kinds,
       })
       if (createError) {
         setError(messageFrom(createError))
@@ -47,6 +79,7 @@ export function Links() {
       setSecret(url)
       await writeClipboard(url)
       setLabel('')
+      setKinds('both')
       load()
     }, 'Liga creada y copiada.')
   }
@@ -96,7 +129,7 @@ export function Links() {
     <section className="page">
       <p className="kicker">Ligas</p>
       <h1>Alta sin cuenta.</h1>
-      <p className="quiet">Quien tenga la liga puede registrar un ticket y seguir solo ese.</p>
+      <p className="quiet">Quien tenga la liga registra y sigue solo lo que envía. Al crearla eliges si también acepta requerimientos.</p>
       <Alert>{error}</Alert>
       <Done name={mark} mark={mark}>{done}</Done>
       <Secret label="Liga de alta" value={secret} copyLabel="Copiar liga" hint="Queda en la lista. Puedes copiarla cuando quieras." />
@@ -106,7 +139,7 @@ export function Links() {
             <div>
               <strong>{link.label}</strong>
               <div className="quiet">
-                {link.active ? 'Activa' : 'Apagada'} · {link.hourly_limit} por hora
+                {link.active ? 'Activa' : 'Apagada'} · {linkKindName(link.kinds)} · {link.hourly_limit} por hora
                 {link.token ? '' : ' · al copiar, esta dirección se reemplaza'}
               </div>
             </div>
@@ -129,6 +162,7 @@ export function Links() {
         ))}
       </div>
       <form className="panel" onSubmit={create} style={{ marginTop: '1rem' }}>
+        <LinkKindChoice value={kinds} onChange={setKinds} />
         <label className="field">
           <span>Nombre de la liga</span>
           <input value={label} onChange={(event) => setLabel(event.target.value)} required />

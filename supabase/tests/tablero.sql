@@ -1,6 +1,6 @@
 begin;
 
-select plan(89);
+select plan(96);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -909,6 +909,87 @@ select is(
   'sin hijos el porcentaje local vuelve a cero'
 );
 select is(private.measure_progress(:'parent_id'::uuid), 0::numeric, 'sin hijos la barra vuelve a cero');
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}',
+  true
+);
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+set local role authenticated;
+
+select public.create_intake_link(:'company_id'::uuid, 'Errores', 'ticket') as ticket_link \gset
+select public.create_intake_link(:'company_id'::uuid, 'Abierta') as open_link \gset
+
+select is(
+  (select kinds from public.intake_links where token = :'ticket_link'),
+  'ticket',
+  'la liga nueva puede quedar solo en tickets'
+);
+select is(
+  (select kinds from public.intake_links where token = :'open_link'),
+  'both',
+  'sin tipo la liga acepta tickets y requerimientos'
+);
+
+select throws_ok(
+  format(
+    $sql$select public.create_intake_link(%L::uuid, 'Rara', 'request')$sql$,
+    :'company_id'
+  ),
+  'P0001',
+  'la liga no acepta otro tipo'
+);
+
+select throws_ok(
+  format(
+    $sql$select public.create_ticket_from_intake(%L, 'Idea', E'Tipo\nRequerimiento\n\nQué quieres\nAlgo', null, 'Ana')$sql$,
+    :'ticket_link'
+  ),
+  'P0001',
+  'una liga de tickets rechaza un requerimiento'
+);
+
+select throws_ok(
+  format(
+    $sql$select public.create_ticket_from_intake(%L, 'Nota', 'Se rompió la pantalla', null, 'Ana')$sql$,
+    :'ticket_link'
+  ),
+  'P0001',
+  'una liga de tickets exige el bloque de tipo'
+);
+
+select (
+  public.create_ticket_from_intake(
+    :'ticket_link',
+    'Se cayó',
+    E'Tipo\nTicket\n\nQué pasó\nLa pantalla',
+    null,
+    'Ana'
+  ) ->> 'id'
+) as made_id \gset
+
+select is(
+  (select left(body, 11) from public.tickets where id = :'made_id'::uuid),
+  E'Tipo\nTicket',
+  'una liga de tickets guarda el reporte como ticket'
+);
+
+select (
+  public.create_ticket_from_intake(
+    :'open_link',
+    'Idea',
+    E'Tipo\nRequerimiento\n\nQué quieres\nExportar',
+    null,
+    'Ana'
+  ) ->> 'id'
+) as open_id \gset
+
+select is(
+  (select left(body, 18) from public.tickets where id = :'open_id'::uuid),
+  E'Tipo\nRequerimiento',
+  'una liga abierta sigue aceptando requerimientos'
+);
 
 select * from finish();
 

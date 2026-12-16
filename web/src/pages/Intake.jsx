@@ -118,7 +118,8 @@ export function Intake() {
         setError('El nombre es obligatorio.')
         return false
       }
-      const body = reportBody(kind, answers)
+      const formKind = heading?.kinds === 'ticket' ? 'ticket' : kind
+      const body = reportBody(formKind, answers)
       if (body.length > 8000) {
         setError('El reporte es demasiado largo. Recórtalo un poco.')
         return false
@@ -152,6 +153,8 @@ export function Intake() {
   }
 
   const logoUrl = logoPublicUrl(heading.logoPath)
+  const ticketOnly = heading.kinds === 'ticket'
+  const formKind = ticketOnly ? 'ticket' : kind
 
   return (
     <main className="letter page">
@@ -160,12 +163,12 @@ export function Intake() {
         <span className="kicker">{heading.companyName || 'Tablero'}</span>
       </p>
       <h1>{heading.label || 'Nuevo ticket'}</h1>
-      <p className="quiet">{forms[kind].intro}</p>
+      <p className="quiet">{forms[formKind].intro}</p>
       <Alert>{error}</Alert>
       <Secret label="Tu liga de seguimiento" value={link} copyLabel="Copiar liga" />
       {!link && (
         <form onSubmit={submit}>
-          <KindChoice value={kind} onChange={setKind} />
+          {!ticketOnly && <KindChoice value={kind} onChange={setKind} />}
           <label className="field">
             <span>Tu nombre</span>
             <input
@@ -180,7 +183,7 @@ export function Intake() {
             <span>Título</span>
             <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
           </label>
-          {forms[kind].questions.map(([key, label, required]) => (
+          {forms[formKind].questions.map(([key, label, required]) => (
             <label className="field" key={key} style={{ marginTop: '0.8rem' }}>
               <span>{label}{required ? '' : ', si lo sabes'}</span>
               <textarea
