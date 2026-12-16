@@ -115,20 +115,27 @@
 
 .hotfix-tape.is-key {
   display: inline-flex;
+  align-items: center;
   flex: none;
-  width: fit-content;
+  width: auto;
   margin: 0;
-  padding: 0.06rem 0.22rem;
+  padding: 0.04rem 0.32rem 0.05rem;
+  background: var(--tape);
+  color: var(--tape-ink);
   font-size: 0.58rem;
-  letter-spacing: 0.12em;
-  vertical-align: baseline;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
 }
 
-.hotfix-tape.is-key > span { padding: 0 0.22rem; }
+.hotfix-tape.is-key > span {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
 
 .hotfix-pair {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.28rem;
   max-width: 100%;
 }
