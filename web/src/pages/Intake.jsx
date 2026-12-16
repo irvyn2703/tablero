@@ -9,37 +9,127 @@ import { ActionButton, Alert, KindChoice, Secret, useFeedback } from '../compone
 
 const forms = {
   ticket: {
-    intro: 'Cuéntanos qué pasó. Al enviarlo recibes una liga para ver el avance, sin crear cuenta.',
+    intro: 'Cuéntanos el problema. Al enviarlo recibes una liga para seguir el avance, sin crear cuenta.',
+    title: 'Resumen del problema',
+    titleHint: 'Una frase corta. Ejemplo: No puedo descargar mi estado de cuenta.',
     questions: [
-      ['intent', 'Qué intentabas hacer', false],
-      ['happened', 'Qué pasó', true],
-      ['expected', 'Qué esperabas', false],
-      ['where', 'Dónde', false],
-      ['steps', 'Pasos para verlo otra vez', false],
-      ['since', 'Desde cuándo, y a quién le pasa', false],
+      { key: 'actual', label: 'Qué está pasando', hint: 'El resultado que ves ahora.', required: true, tall: true },
+      { key: 'expected', label: 'Qué debería pasar', hint: 'El resultado que esperabas.', required: true, tall: true },
+      { key: 'where', label: 'En qué sección ocurrió', hint: 'La pantalla, el menú o la parte donde lo viste.', part: 'place' },
+      { key: 'steps', label: 'Cómo repetir el problema', hint: 'Los pasos, en el orden en que los hiciste.', part: 'place', tall: true },
+      { type: 'device', part: 'place' },
+      { key: 'since', label: 'Desde cuándo', hint: 'El día o el momento en que empezó.', part: 'place' },
     ],
   },
   request: {
-    intro: 'Cuéntanos la mejora o la idea. Al enviarlo recibes una liga para ver el avance, sin crear cuenta.',
+    intro: 'Cuéntanos la mejora o la idea. Al enviarlo recibes una liga para seguir el avance, sin crear cuenta.',
+    title: 'Título',
+    titleHint: '',
     questions: [
-      ['want', 'Qué quieres que se pueda hacer', true],
-      ['why', 'Por qué hace falta', false],
-      ['how', 'Cómo lo imaginas', false],
-      ['needWhere', 'Dónde lo necesitas', false],
-      ['who', 'A quién le serviría', false],
+      { key: 'want', label: 'Qué quieres que se pueda hacer', hint: '', required: true, tall: true },
+      { key: 'why', label: 'Por qué hace falta', hint: '', part: 'place' },
+      { key: 'how', label: 'Cómo lo imaginas', hint: '', part: 'place', tall: true },
+      { key: 'needWhere', label: 'Dónde lo necesitas', hint: '', part: 'place' },
+      { key: 'who', label: 'A quién le serviría', hint: '', part: 'place' },
     ],
   },
 }
 
-const tall = new Set(['happened', 'steps', 'want', 'how'])
+const surfaces = [
+  { id: 'mobile', name: 'Móvil' },
+  { id: 'web', name: 'Página web' },
+]
 
-function reportBody(kind, answers) {
+const systems = {
+  mobile: [
+    { id: 'android', name: 'Android' },
+    { id: 'ios', name: 'iOS' },
+  ],
+  web: [
+    { id: 'chrome', name: 'Chrome' },
+    { id: 'brave', name: 'Brave' },
+    { id: 'safari', name: 'Safari' },
+    { id: 'opera', name: 'Opera' },
+    { id: 'other', name: 'Otro' },
+  ],
+}
+
+const evidenceHint = 'Recomendado. Una captura o un archivo ayudan a ver el problema. Imágenes, Excel, Word o HTML. Hasta 8 archivos, de 10 MB.'
+
+function deviceText(surface, system, other) {
+  const place = surfaces.find((item) => item.id === surface)?.name
+  if (!place) return ''
+  if (system === 'other') {
+    const name = other.trim()
+    return name ? `${place}, ${name}` : place
+  }
+  const detail = systems[surface]?.find((item) => item.id === system)?.name
+  return detail ? `${place}, ${detail}` : place
+}
+
+function reportBody(kind, answers, company, device) {
   const lines = [['Tipo', kindName(kind)]]
-  forms[kind].questions.forEach(([key, label]) => {
-    const value = answers[key].trim()
-    if (value) lines.push([label, value])
+  const partner = company.trim()
+  if (partner) lines.push(['Empresa o partner', partner])
+  forms[kind].questions.forEach((question) => {
+    if (question.type === 'device') {
+      if (device) lines.push(['Desde dónde lo viste', device])
+      return
+    }
+    const value = (answers[question.key] || '').trim()
+    if (value) lines.push([question.label, value])
   })
   return lines.map(([label, value]) => `${label}\n${value}`).join('\n\n')
+}
+
+function Need() {
+  return <span className="need">Obligatorio</span>
+}
+
+function DeviceField({ surface, system, other, onSurface, onSystem, onOther }) {
+  const options = systems[surface] || []
+  return (
+    <div className="field">
+      <span id="device-place">Desde dónde lo viste</span>
+      <p className="quiet">Primero elige móvil o página web.</p>
+      <div className="device-picks">
+        <select
+          aria-labelledby="device-place"
+          value={surface}
+          onChange={(event) => {
+            onSurface(event.target.value)
+            onSystem('')
+            onOther('')
+          }}
+        >
+          <option value="">Elige una opción</option>
+          {surfaces.map((item) => (
+            <option value={item.id} key={item.id}>{item.name}</option>
+          ))}
+        </select>
+        {options.length > 0 && (
+          <select value={system} onChange={(event) => onSystem(event.target.value)}>
+            <option value="">{surface === 'mobile' ? 'Elige el sistema' : 'Elige el navegador'}</option>
+            {options.map((item) => (
+              <option value={item.id} key={item.id}>{item.name}</option>
+            ))}
+          </select>
+        )}
+        {surface === 'web' && system === 'other' && (
+          <label className="field">
+            <span>Cuál navegador <Need /></span>
+            <input
+              value={other}
+              onChange={(event) => onOther(event.target.value)}
+              placeholder="Escribe el navegador"
+              required
+              maxLength={80}
+            />
+          </label>
+        )}
+      </div>
+    </div>
+  )
 }
 
 export function Intake() {
@@ -48,8 +138,7 @@ export function Intake() {
   const [kind, setKind] = useState('ticket')
   const [title, setTitle] = useState('')
   const [answers, setAnswers] = useState({
-    intent: '',
-    happened: '',
+    actual: '',
     expected: '',
     where: '',
     steps: '',
@@ -60,7 +149,11 @@ export function Intake() {
     who: '',
     needWhere: '',
   })
+  const [surface, setSurface] = useState('')
+  const [system, setSystem] = useState('')
+  const [browserOther, setBrowserOther] = useState('')
   const [reporter, setReporter] = useState('')
+  const [company, setCompany] = useState('')
   const [email, setEmail] = useState('')
   const [files, setFiles] = useState([])
   const [viewToken, setViewToken] = useState('')
@@ -114,12 +207,22 @@ export function Intake() {
       setError('')
       if (viewToken) return sendFiles(viewToken, files)
       const name = reporter.trim()
+      const partner = company.trim()
+      const mail = email.trim()
       if (!name) {
-        setError('El nombre es obligatorio.')
+        setError('El nombre completo es obligatorio.')
+        return false
+      }
+      if (!partner) {
+        setError('La empresa o el partner es obligatorio.')
+        return false
+      }
+      if (!mail) {
+        setError('El correo electrónico es obligatorio.')
         return false
       }
       const formKind = heading?.kinds === 'ticket' ? 'ticket' : kind
-      const body = reportBody(formKind, answers)
+      const body = reportBody(formKind, answers, partner, deviceText(surface, system, browserOther))
       if (body.length > 8000) {
         setError('El reporte es demasiado largo. Recórtalo un poco.')
         return false
@@ -128,7 +231,7 @@ export function Intake() {
         p_token: token,
         p_title: title,
         p_body: body,
-        p_email: email || null,
+        p_email: mail,
         p_name: name,
       })
       if (createError) {
@@ -155,6 +258,10 @@ export function Intake() {
   const logoUrl = logoPublicUrl(heading.logoPath)
   const ticketOnly = heading.kinds === 'ticket'
   const formKind = ticketOnly ? 'ticket' : kind
+  const form = forms[formKind]
+  const fileCopy = formKind === 'ticket'
+    ? { label: 'Evidencias', hint: evidenceHint }
+    : {}
 
   return (
     <main className="letter page">
@@ -163,48 +270,110 @@ export function Intake() {
         <span className="kicker">{heading.companyName || 'Tablero'}</span>
       </p>
       <h1>{heading.label || 'Nuevo ticket'}</h1>
-      <p className="quiet">{forms[formKind].intro}</p>
+      <p className="quiet">{form.intro}</p>
       <Alert>{error}</Alert>
       <Secret label="Tu liga de seguimiento" value={link} copyLabel="Copiar liga" />
       {!link && (
-        <form onSubmit={submit}>
+        <form className="report" onSubmit={submit}>
           {!ticketOnly && <KindChoice value={kind} onChange={setKind} />}
-          <label className="field">
-            <span>Tu nombre</span>
-            <input
-              value={reporter}
-              onChange={(event) => setReporter(event.target.value)}
-              required
-              maxLength={80}
-              autoComplete="name"
-            />
-          </label>
-          <label className="field">
-            <span>Título</span>
-            <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
-          </label>
-          {forms[formKind].questions.map(([key, label, required]) => (
-            <label className="field" key={key} style={{ marginTop: '0.8rem' }}>
-              <span>{label}{required ? '' : ', si lo sabes'}</span>
-              <textarea
-                className={tall.has(key) ? undefined : 'short'}
-                value={answers[key]}
-                onChange={(event) => setAnswer(key, event.target.value)}
-                required={required}
+          <section className="report-sheet">
+            <h2>Quién escribe</h2>
+            <label className="field">
+              <span>Nombre completo <Need /></span>
+              <p className="quiet">Nombre y apellidos.</p>
+              <input
+                value={reporter}
+                onChange={(event) => setReporter(event.target.value)}
+                required
+                maxLength={80}
+                autoComplete="name"
               />
             </label>
-          ))}
-          <FilePicker
-            files={files}
-            disabled={Boolean(busy)}
-            onPick={pickFiles}
-            onRemove={(index) => setFiles((current) => current.filter((_, item) => item !== index))}
-          />
-          <label className="field" style={{ marginTop: '0.8rem' }}>
-            <span>Correo, para contactarte</span>
-            <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          </label>
-          <ActionButton name="send" busy={busy} pending="Enviando…" className="btn" type="submit" style={{ marginTop: '1rem' }}>
+            <label className="field">
+              <span>Empresa o partner <Need /></span>
+              <p className="quiet">La empresa desde la que nos escribes.</p>
+              <input
+                value={company}
+                onChange={(event) => setCompany(event.target.value)}
+                required
+                maxLength={120}
+                autoComplete="organization"
+              />
+            </label>
+            <label className="field">
+              <span>Correo electrónico <Need /></span>
+              <p className="quiet">Te escribimos aquí si nos falta un dato.</p>
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                maxLength={320}
+                autoComplete="email"
+              />
+            </label>
+          </section>
+          <section className="report-sheet">
+            <h2>El problema</h2>
+            <label className="field">
+              <span>{form.title} <Need /></span>
+              {form.titleHint && <p className="quiet">{form.titleHint}</p>}
+              <input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} />
+            </label>
+            {form.questions.filter((question) => question.part !== 'place').map((question) => (
+              <label className="field" key={question.key}>
+                <span>{question.label} {question.required && <Need />}</span>
+                {question.hint && <p className="quiet">{question.hint}</p>}
+                <textarea
+                  className={question.tall ? undefined : 'short'}
+                  value={answers[question.key]}
+                  onChange={(event) => setAnswer(question.key, event.target.value)}
+                  required={question.required}
+                />
+              </label>
+            ))}
+          </section>
+          <section className="report-sheet">
+            <h2>{formKind === 'ticket' ? 'Para encontrarlo' : 'Más detalle'}</h2>
+            <p className="quiet">
+              {formKind === 'ticket'
+                ? 'Opcional. Con esto lo ubicamos más rápido.'
+                : 'Opcional. Cuéntalo si ya lo tienes claro.'}
+            </p>
+            {form.questions.filter((question) => question.part === 'place').map((question) => (
+              question.type === 'device' ? (
+                <DeviceField
+                  key="device"
+                  surface={surface}
+                  system={system}
+                  other={browserOther}
+                  onSurface={setSurface}
+                  onSystem={setSystem}
+                  onOther={setBrowserOther}
+                />
+              ) : (
+                <label className="field" key={question.key}>
+                  <span>{question.label}</span>
+                  {question.hint && <p className="quiet">{question.hint}</p>}
+                  <textarea
+                    className={question.tall ? undefined : 'short'}
+                    value={answers[question.key]}
+                    onChange={(event) => setAnswer(question.key, event.target.value)}
+                    required={question.required}
+                  />
+                </label>
+              )
+            ))}
+            <FilePicker
+              files={files}
+              disabled={Boolean(busy)}
+              flush
+              onPick={pickFiles}
+              onRemove={(index) => setFiles((current) => current.filter((_, item) => item !== index))}
+              {...fileCopy}
+            />
+          </section>
+          <ActionButton name="send" busy={busy} pending="Enviando…" className="btn" type="submit">
             Enviar
           </ActionButton>
         </form>
@@ -216,6 +385,8 @@ export function Intake() {
             disabled={Boolean(busy)}
             onPick={pickFiles}
             onRemove={(index) => setFiles((current) => current.filter((_, item) => item !== index))}
+            flush
+            {...fileCopy}
           />
           <ActionButton name="send" busy={busy} pending="Subiendo…" className="btn" type="button" onClick={submit} style={{ marginTop: '1rem' }}>
             Reintentar archivos

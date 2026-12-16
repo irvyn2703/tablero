@@ -2,10 +2,18 @@ import { fileSize } from '../lib/files'
 
 const accept = '.jpg,.jpeg,.png,.gif,.webp,.xls,.xlsx,.doc,.docx,.htm,.html,image/jpeg,image/png,image/gif,image/webp,text/html'
 
-export function FilePicker({ files, onPick, onRemove, disabled }) {
+export function FilePicker({
+  files,
+  onPick,
+  onRemove,
+  disabled,
+  label = 'Archivos',
+  hint = 'Imágenes, Excel, Word o HTML. Hasta 8 archivos, de 10 MB.',
+  flush = false,
+}) {
   return (
-    <div className="field" style={{ marginTop: '0.8rem' }}>
-      <span>Archivos</span>
+    <div className="field" style={flush ? undefined : { marginTop: '0.8rem' }}>
+      <span>{label}</span>
       <label className={`btn quiet file-pick${disabled ? ' is-disabled' : ''}`}>
         Adjuntar
         <input
@@ -19,7 +27,7 @@ export function FilePicker({ files, onPick, onRemove, disabled }) {
           }}
         />
       </label>
-      <p className="quiet">Imágenes, Excel, Word o HTML. Hasta 8 archivos, de 10 MB.</p>
+      <p className="quiet">{hint}</p>
       {files.length > 0 && (
         <ul className="file-list">
           {files.map((file, index) => (

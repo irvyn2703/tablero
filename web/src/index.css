@@ -381,6 +381,8 @@ h2 { font-size: 1.45rem; margin: 0; }
 
 .field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
 
+.field > .quiet { margin: 0; }
+
 .field span, .label {
   font-size: 0.72rem;
   font-weight: 700;
@@ -964,7 +966,88 @@ h2 { font-size: 1.45rem; margin: 0; }
   padding: 4.5rem 1.4rem 3rem;
 }
 
-.letter h1 { margin: 0.2rem 0 1rem; }
+.letter h1 { margin: 0.2rem 0 0.65rem; }
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  margin-top: 1.25rem;
+}
+
+.report > .kinds { margin: 0; }
+
+.report-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.report-sheet + .report-sheet {
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.report-sheet h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+
+.report-sheet h2::after {
+  content: "";
+  display: block;
+  width: 2.25rem;
+  height: 2px;
+  margin-top: 0.45rem;
+  background: var(--brass);
+}
+
+.report-sheet > .quiet { margin: -0.25rem 0 0; }
+
+.report .field > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.45rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.need {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+.report .field > .quiet { font-size: 0.92rem; line-height: 1.35; }
+
+.report .field input,
+.report .field select,
+.report .field textarea {
+  font-size: 1rem;
+  min-height: 2.85rem;
+}
+
+.report .field textarea { min-height: 7.25rem; }
+.report .field textarea.short { min-height: 4.75rem; }
+
+.device-picks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.report > .btn { align-self: stretch; }
 
 .timeline { list-style: none; margin: 1.5rem 0 0; padding: 0; }
 
@@ -1100,7 +1183,15 @@ h2 { font-size: 1.45rem; margin: 0; }
     flex-direction: column;
     align-items: flex-start;
   }
-  .letter { padding: 1.75rem 1rem max(2rem, env(safe-area-inset-bottom)); }
+  .letter {
+    padding:
+      max(1.25rem, env(safe-area-inset-top))
+      max(1rem, env(safe-area-inset-right))
+      max(2rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+  }
+  .report .file-pick { width: 100%; justify-content: center; }
+  .report .kind { min-height: 4.4rem; }
   .gate { padding: 1rem; }
   .gate .panel { padding: 1.35rem; }
   h1 { font-size: clamp(1.75rem, 9vw, 2.5rem); }
