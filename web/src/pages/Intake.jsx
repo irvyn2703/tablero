@@ -14,7 +14,7 @@ const forms = {
     titleHint: 'Una frase corta. Ejemplo: No puedo descargar mi estado de cuenta.',
     questions: [
       { key: 'actual', label: 'Qué está pasando', hint: 'El resultado que ves ahora.', required: true, tall: true },
-      { key: 'expected', label: 'Qué debería pasar', hint: 'El resultado que esperabas.', required: true, tall: true },
+      { key: 'expected', label: 'Qué debería pasar', hint: 'Opcional. El resultado que esperabas.', tall: true },
       { key: 'where', label: 'En qué sección ocurrió', hint: 'La pantalla, el menú o la parte donde lo viste.', part: 'place' },
       { key: 'steps', label: 'Cómo repetir el problema', hint: 'Los pasos, en el orden en que los hiciste.', part: 'place', tall: true },
       { type: 'device', part: 'place' },
