@@ -144,10 +144,7 @@ function BarMarks({ buckets, company }) {
         <span key={key} className={`bar-mark mark-${key}`}>
           <span className="bar-mark-name">{title}</span>
           {tickets.map((ticket) => (
-            <span key={ticket.id} className="hotfix-pair">
-              <span className="closed-key">{ticketKey(company.ticket_prefix, ticket.public_number)}</span>
-              {ticket.hotfix && <HotfixTape where="key" />}
-            </span>
+            <span key={ticket.id} className="closed-key">{ticketKey(company.ticket_prefix, ticket.public_number)}</span>
           ))}
         </span>
       ))}
@@ -465,8 +462,10 @@ export function Calendar() {
                                       <span className="kin-arrow" aria-hidden="true">→</span>
                                     </>
                                   )}
-                                  <span className="closed-key">{ticketKey(company.ticket_prefix, mark.public_number)}</span>
-                                  {mark.hotfix && <HotfixTape where="key" />}
+                                  <span className="hotfix-pair">
+                                    <span className="closed-key">{ticketKey(company.ticket_prefix, mark.public_number)}</span>
+                                    {mark.hotfix && <HotfixTape where="key" />}
+                                  </span>
                                   {!shared && <PercentShift from={mark.from} to={mark.percent} />}
                                 </Link>
                               )

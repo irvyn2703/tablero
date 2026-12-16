@@ -230,6 +230,14 @@
 
 .mark-keys a:hover { text-decoration: underline; text-underline-offset: 0.12em; }
 
+.mark-keys .hotfix-pair {
+  flex: none;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.mark-keys .hotfix-tape { text-decoration: none; }
+
 .day.out { opacity: 0.35; }
 
 .day.out.is-today { opacity: 1; }
