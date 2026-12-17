@@ -1,6 +1,6 @@
 begin;
 
-select plan(100);
+select plan(99);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -1020,6 +1020,58 @@ select is(
   (select left(body, 18) from public.tickets where id = :'open_id'::uuid),
   E'Tipo\nRequerimiento',
   'una liga abierta sigue aceptando requerimientos'
+);
+
+insert into public.tickets (company_id, public_number, title, status_id, view_token_hash)
+values (
+  :'company_id'::uuid,
+  90,
+  'Aviso de estado',
+  (select id from public.statuses where company_id = :'company_id' and name = 'Recibido'),
+  repeat('9a', 32)
+)
+returning id as notice_id \gset
+
+select private.apply_progress(
+  :'notice_id'::uuid,
+  (select id from public.statuses where company_id = :'company_id' and name = 'Recibido'),
+  40
+);
+
+select is(
+  (select count(*)::int from public.ticket_messages where ticket_id = :'notice_id'::uuid and side = 'aviso'),
+  0,
+  'guardar el porcentaje no avisa en los mensajes'
+);
+
+select private.apply_progress(
+  :'notice_id'::uuid,
+  (select id from public.statuses where company_id = :'company_id' and name = 'En cola'),
+  null
+);
+
+select is(
+  (select count(*)::int from public.ticket_messages where ticket_id = :'notice_id'::uuid and side = 'aviso' and body = 'Avanzó a En cola.'),
+  1,
+  'avanzar deja un aviso en los mensajes'
+);
+
+select private.apply_progress(
+  :'notice_id'::uuid,
+  (select id from public.statuses where company_id = :'company_id' and name = 'Recibido'),
+  null
+);
+
+select is(
+  (select count(*)::int from public.ticket_messages where ticket_id = :'notice_id'::uuid and side = 'aviso' and body = 'Regresó a Recibido.'),
+  1,
+  'regresar deja un aviso en los mensajes'
+);
+
+select is(
+  (select count(*)::int from public.ticket_messages where ticket_id = :'parent_id'::uuid and side = 'aviso' and body = 'Avanzó a En curso.'),
+  1,
+  'el padre avisa cuando un hijo lo adelanta'
 );
 
 select * from finish();

@@ -9,6 +9,18 @@ function placeholderFor(statusName, fromReporter) {
   return fromReporter ? 'Escribe el dato' : 'Qué dato falta'
 }
 
+function whoLabel(message, reporterLabel) {
+  if (message.side === 'reporte') return reporterLabel
+  if (message.side === 'aviso') return message.name || 'Tablero'
+  return message.name || 'Equipo'
+}
+
+function rowClass(side) {
+  if (side === 'reporte') return 'is-reporter'
+  if (side === 'aviso') return 'is-notice'
+  return undefined
+}
+
 export function Thread({ messages, canWrite, statusName, fromReporter = false, reporterLabel, busy, mark, done, onSend }) {
   const [text, setText] = useState('')
 
@@ -28,9 +40,9 @@ export function Thread({ messages, canWrite, statusName, fromReporter = false, r
       ) : (
         <ol className="thread">
           {messages.map((message) => (
-            <li key={message.id} className={message.side === 'reporte' ? 'is-reporter' : undefined}>
+            <li key={message.id} className={rowClass(message.side)}>
               <div className="who">
-                <span>{message.side === 'reporte' ? reporterLabel : (message.name || 'Equipo')}</span>
+                <span>{whoLabel(message, reporterLabel)}</span>
                 <time>{formatWhen(message.at)}</time>
               </div>
               <p>{message.body}</p>

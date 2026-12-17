@@ -39,6 +39,23 @@
 
 .thread li.is-reporter .who { color: var(--pine); }
 
+.thread li.is-notice {
+  align-self: center;
+  max-width: 100%;
+  padding: 0.2rem 0.4rem;
+  background: transparent;
+  border: 0;
+  text-align: center;
+}
+
+.thread li.is-notice .who {
+  justify-content: center;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.thread li.is-notice p { color: var(--ink); }
+
 .thread .who time {
   font-weight: 400;
   letter-spacing: 0;
