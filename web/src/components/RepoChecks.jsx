@@ -13,7 +13,7 @@ export function RepoChecks({ repos, chosen, disabled, onChange }) {
               onChange={(event) => onChange(repo.id, event.target.checked)}
             />
             <span>{repo.github_full_name}</span>
-            <span className="quiet">{repo.source_branch} → {repo.default_branch}</span>
+            <span className="quiet">pull a {repo.default_branch}</span>
           </label>
         ))}
     </div>

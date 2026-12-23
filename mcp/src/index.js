@@ -18,14 +18,14 @@ const server = new McpServer({
   name: 'tablero',
   version: '0.1.0',
   instructions: [
-    'Cuando te pidan revisar tickets, lee con inbox el estado que nombren. Si no nombran uno, inbox trae el primero del flujo.',
+    'Cuando te pidan revisar tickets, lee con inbox el estado que nombren. Si no nombran uno, inbox trae el primero del flujo. Cada ticket trae fromBranch, pullBranch, lane, versionBranch y las ramas de conciliación. Un chico con versión nace de versionBranch. Sin versión, o si es grande o hotfix, nace de main.',
     'Antes de decidir, search con palabras del título para ver si ya existe. Si otro ticket abierto describe lo mismo, dilo en la nota y deja autonomy en human.',
     'Comprueba en el repo si el error existe, o si el requerimiento ya está resuelto.',
     'Marca los repos con assign_repos y la complejidad con suggest. Si el nombre se repite, indícalo como org/repo|fromBranch|pullBranch.',
-    'Si next es abrir pull, reserva con claim. La rama nace de fromBranch y el pull apunta a pullBranch: abre la rama con la clave desde fromBranch y crea el pull hacia pullBranch. Regístralo con attach_pr y al final pasa thermos. No lo mezcles.',
+    'Si next es abrir pull, reserva con claim. Abre la rama limpia desde fromBranch y crea el primer pull hacia pullBranch. Si choca con develop, concilia en toDevelop. Regístralo con attach_pr y al final pasa thermos. No lo mezcles.',
     'Si next es solo sugerir, no abras el pull.',
     'Cuando termines, claim si no lo reservaste y move el ticket al estado que te pidan. Si dicen asignación de prioridad, el estado es asignación de prioridad. Después release.',
-    'Para registrar un ticket usa create_ticket. El título es obligatorio. Lo demás es opcional y usa los mismos nombres de la ficha: kind ticket o request, priority, estimate, autonomy, assignee por alias, status, sprint y version por nombre, categories y repos por nombre.',
+    'Para registrar un ticket usa create_ticket. El título es obligatorio. Lo demás es opcional y usa los mismos nombres de la ficha: kind ticket o request, priority, estimate, autonomy, assignee por alias, status, sprint y version por nombre, categories y repos por nombre, large true si es un cambio grande. Hot-fix es la marca hotfix del ticket.',
     'Para partir un ticket usa create_child_ticket con el id del padre. El título es obligatorio. Tamaño, prioridad, autonomía y asignado son opcionales. Un hijo no tiene hijos, ni sprint, ni versión. Los repos se marcan después con assign_repos.',
   ].join(' '),
 })
@@ -50,7 +50,7 @@ async function call(fn, args) {
 
 server.tool(
   'create_ticket',
-  'Registra un ticket con la ficha del dev. title es obligatorio. kind es ticket o request. priority va de 1 urgente a 4 baja. estimate es xs, s, m o l. autonomy es suggest, pull o human. assignee es el alias. status, sprint, version, categories y repos son nombres. Si un repo se repite, indícalo como org/repo|fromBranch|pullBranch. Si omites uno, queda el valor de un ticket nuevo.',
+  'Registra un ticket con la ficha del dev. title es obligatorio. kind es ticket o request. priority va de 1 urgente a 4 baja. estimate es xs, s, m o l. autonomy es suggest, pull o human. assignee es el alias. status, sprint, version, categories y repos son nombres. large marca un cambio grande. Si un repo se repite, indícalo como org/repo|fromBranch|pullBranch. Si omites uno, queda el valor de un ticket nuevo.',
   {
     title: z.string(),
     body: z.string().optional(),
@@ -64,6 +64,7 @@ server.tool(
     version: z.string().optional(),
     categories: z.array(z.string()).optional(),
     repos: z.array(z.string()).optional(),
+    large: z.boolean().optional(),
   },
   async (args) => call('agent_create_ticket', {
     p_title: args.title,
@@ -78,6 +79,7 @@ server.tool(
     p_version: args.version ?? null,
     p_categories: args.categories ?? null,
     p_repos: args.repos ?? null,
+    p_large: args.large ?? null,
   }),
 )
 

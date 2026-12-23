@@ -1,6 +1,6 @@
 begin;
 
-select plan(99);
+select plan(107);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -657,6 +657,114 @@ select throws_ok(
   $$select public.agent_create_ticket('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Versión repetida', '', 'ticket', 3, 'm', 'suggest', null, null, null, '2.0', '{}', '{}')$$,
   'P0001',
   'hay más de una versión con ese nombre'
+);
+
+select is(
+  (select branch_name from public.versions where company_id = :'company_id'::uuid and name = '1.4'),
+  '1-4',
+  'la versión recibe una rama temporal sugerida'
+);
+
+select is(
+  (
+    select from_branch
+    from public.ticket_rows
+    where company_id = :'company_id'::uuid
+      and title = 'Ver el cupo'
+  ),
+  '1-4',
+  'el ticket chico con versión nace de la rama temporal'
+);
+
+update public.tickets
+set version_id = null
+where company_id = :'company_id'::uuid
+  and title = 'Ver el cupo';
+
+select is(
+  (
+    select from_branch
+    from public.ticket_rows
+    where company_id = :'company_id'::uuid
+      and title = 'Ver el cupo'
+  ),
+  'main',
+  'el ticket chico sin versión nace de main'
+);
+
+update public.tickets
+set is_large = true,
+    version_id = (select id from public.versions where company_id = :'company_id'::uuid and name = '1.4')
+where company_id = :'company_id'::uuid
+  and title = 'Ver el cupo';
+
+select is(
+  (
+    select lane
+    from public.ticket_rows
+    where company_id = :'company_id'::uuid
+      and title = 'Ver el cupo'
+  ),
+  'large',
+  'la marca de grande cambia el carril'
+);
+
+select is(
+  (
+    select from_branch
+    from public.ticket_rows
+    where company_id = :'company_id'::uuid
+      and title = 'Ver el cupo'
+  ),
+  'main',
+  'el cambio grande nace de main'
+);
+
+update public.tickets
+set hotfix = true
+where company_id = :'company_id'::uuid
+  and title = 'Ver el cupo';
+
+select is(
+  (
+    select lane
+    from public.ticket_rows
+    where company_id = :'company_id'::uuid
+      and title = 'Ver el cupo'
+  ),
+  'hotfix',
+  'hotfix gana sobre la marca de grande'
+);
+
+select is(
+  (
+    public.agent_create_ticket(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'Cambio grande',
+      '',
+      'ticket',
+      3,
+      'm',
+      'suggest',
+      null,
+      'En cola',
+      null,
+      null,
+      '{}',
+      '{}',
+      true
+    ) ->> 'fromBranch'
+  ),
+  'main',
+  'el alta grande nace de main'
+);
+
+select is(
+  (
+    public.agent_inbox('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'cola') -> 'tickets' -> 0 ->> 'toDevelop'
+  ) like '%-to-develop',
+  true,
+  'el inbox trae la rama de conciliación con develop'
 );
 
 select lives_ok(

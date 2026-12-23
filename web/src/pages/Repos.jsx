@@ -59,13 +59,13 @@ export function Repos() {
   return (
     <section className="page">
       <p className="kicker">Repos</p>
-      <h1>De dónde nace la rama y a dónde entra el pull.</h1>
+      <h1>El primer pull entra a develop. El origen lo decide el ticket.</h1>
       <Alert>{error}</Alert>
       <div className="list">
         {repos.map((repo) => (
           <article className="panel" key={repo.id}>
             <strong>{repo.github_full_name}</strong>
-            <div className="quiet">Nace de {repo.source_branch}. El pull apunta a {repo.default_branch}.</div>
+            <div className="quiet">Catálogo {repo.source_branch} → {repo.default_branch}. El ticket dice de dónde nace.</div>
           </article>
         ))}
       </div>
