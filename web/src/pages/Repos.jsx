@@ -65,7 +65,7 @@ export function Repos() {
         {repos.map((repo) => (
           <article className="panel" key={repo.id}>
             <strong>{repo.github_full_name}</strong>
-            <div className="quiet">Catálogo {repo.source_branch} → {repo.default_branch}. El ticket dice de dónde nace.</div>
+            <div className="quiet">Catálogo {repo.source_branch} → {repo.default_branch}. El ticket dice de dónde nace. El primer pull entra a develop.</div>
           </article>
         ))}
       </div>

@@ -1,6 +1,6 @@
 begin;
 
-select plan(110);
+select plan(111);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -995,6 +995,10 @@ select throws_ok(
 );
 
 update public.tickets
+set version_id = (select id from public.versions where company_id = :'company_id'::uuid and name = '1.4')
+where id = :'parent_id'::uuid;
+
+update public.tickets
 set hotfix = true
 where id = :'child_a'::uuid;
 
@@ -1006,6 +1010,12 @@ select is(
   ),
   'main',
   'un hijo hot-fix nace de main'
+);
+
+select is(
+  private.ticket_route(:'child_a'::uuid) ->> 'fromBranch',
+  'main',
+  'la ruta del agente manda el hijo hot-fix a main'
 );
 
 select is(

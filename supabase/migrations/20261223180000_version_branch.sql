@@ -102,7 +102,7 @@ alter table public.versions
     branch_name = btrim(branch_name)
     and char_length(branch_name) between 1 and 120
     and branch_name ~ '^[A-Za-z0-9._/-]+$'
-    and branch_name !~ '(^/|/$|//|\.\.|/\.|^\.|@$|@\{|\\|\.lock$)'
+    and branch_name !~ '(^/|/$|//|\.\.|/\.|^\.|@$|@\{|\\|\.lock$|\.$)'
   );
 
 create unique index versions_company_branch_idx
@@ -223,7 +223,7 @@ begin
   select private.ticket_key(t.company_id, t.public_number) into key
   from public.tickets t
   where t.id = p_ticket;
-  lane := private.ticket_lane(lead);
+  lane := private.ticket_lane(p_ticket);
   if rec.version_id is not null then
     select v.name, v.branch_name
       into version_name, version_branch
@@ -233,8 +233,8 @@ begin
   return jsonb_build_object(
     'lane', lane,
     'large', rec.is_large,
-    'hotfix', private.ticket_is_hotfix(lead),
-    'fromBranch', private.ticket_from_branch(lead),
+    'hotfix', private.ticket_is_hotfix(p_ticket),
+    'fromBranch', private.ticket_from_branch(p_ticket),
     'pullBranch', private.ticket_pull_branch(p_ticket),
     'version', version_name,
     'versionBranch', version_branch,
