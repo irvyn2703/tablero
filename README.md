@@ -33,7 +33,7 @@ Settings → Pages → Source: GitHub Actions.
 
 Crea el token en Automatización. La pantalla muestra la config para Cursor: la URL del endpoint y el token. El agente lee el estado inicial, marca los repos, guarda prioridad, tamaño y autonomía, y abre el pull solo si la política lo permite.
 
-Tools: `inbox`, `search`, `create_ticket`, `create_child_ticket`, `assign_repos`, `suggest`, `claim`, `move`, `report_progress`, `attach_pr`, `release`, `recommend`. El alta acepta la misma ficha que Nuevo ticket: tipo, prioridad, tamaño, autonomía, asignado, estado, sprint, versión, categorías y repos. El hijo pide el id del padre y el título; tamaño, prioridad, autonomía y asignado son opcionales. Un hijo no tiene hijos, ni sprint, ni versión.
+Tools: `inbox`, `search`, `create_ticket`, `create_child_ticket`, `assign_repos`, `suggest`, `claim`, `move`, `report_progress`, `attach_pr`, `release`, `recommend`. El alta acepta la misma ficha que Nuevo ticket: tipo, prioridad, tamaño, autonomía, asignado, estado, sprint, versión, categorías, repos y la marca de cambio grande. El hijo pide el id del padre y el título; tamaño, prioridad, autonomía y asignado son opcionales. Un hijo no tiene hijos, ni sprint, ni versión. Cada ticket responde de dónde nace la rama: un chico con versión sale de la rama temporal de esa versión; sin versión, o si es grande o hot-fix, sale de `main`. El primer pull apunta a `develop`.
 
 ## Licencia
 

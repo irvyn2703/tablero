@@ -7,6 +7,7 @@ import { useLogoUrl } from '../lib/logo'
 import { FilePicker, SavedFiles } from '../components/Files'
 import { RepoChecks } from '../components/RepoChecks'
 import { SprintField, VersionField } from '../components/PlanFields'
+import { laneLabel } from '../lib/route'
 import { Thread } from '../components/Thread'
 import { ActionButton, Alert, Done, GithubFace, HotfixTape, Progress, Secret, TicketChips, useFeedback, writeClipboard } from '../components/ui'
 
@@ -115,7 +116,7 @@ export function Ticket() {
       supabase.from('statuses').select('id, name, allows_delete').eq('company_id', companyId).order('position'),
       supabase.from('company_members').select('user_id, alias, github').eq('company_id', companyId),
       supabase.from('sprints').select('id, name, starts_on, ends_on').eq('company_id', companyId).order('starts_on'),
-      supabase.from('versions').select('id, name, category_id').eq('company_id', companyId).order('created_at', { ascending: false }),
+      supabase.from('versions').select('id, name, category_id, branch_name').eq('company_id', companyId).order('created_at', { ascending: false }),
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
       supabase.from('repos').select('id, github_full_name, source_branch, default_branch').eq('company_id', companyId),
       supabase.from('ticket_repos').select('repo_id').eq('ticket_id', ticketId),
@@ -237,6 +238,7 @@ export function Ticket() {
         assignee_id: ticket.assignee_id || null,
         sprint_id: ticket.parent_id ? null : (ticket.sprint_id || null),
         version_id: ticket.parent_id ? null : (ticket.version_id || null),
+        is_large: Boolean(ticket.is_large),
       }).eq('id', ticketId)
       if (updateError) {
         setError(messageFrom(updateError))
@@ -263,6 +265,7 @@ export function Ticket() {
       }
       if (chosenCategories.length === 0) {
         setSavedSprintId(ticket.sprint_id || null)
+        load()
         return
       }
       const { error: categoryError } = await supabase.from('ticket_categories').insert(
@@ -273,6 +276,7 @@ export function Ticket() {
         return false
       }
       setSavedSprintId(ticket.sprint_id || null)
+      load()
     }, 'Ficha guardada.')
   }
 
@@ -351,6 +355,9 @@ export function Ticket() {
         </p>
       )}
       <TicketChips priority={ticket.priority} estimate={ticket.estimate} />
+      <p className="quiet">
+        {laneLabel(ticket.lane)}. La rama {ticketKey(company.ticket_prefix, ticket.public_number)} nace de {ticket.from_branch || 'main'}. El primer pull apunta a develop.
+      </p>
       <Progress value={ticket.progress} />
       <Alert>{error}</Alert>
       <form onSubmit={saveFields} className="panel" style={{ marginTop: '1rem' }}>
@@ -425,6 +432,17 @@ export function Ticket() {
             />
           )}
         </div>
+        {!ticket.parent_id && (
+          <label className="check-row" style={{ marginTop: '0.8rem' }}>
+            <input
+              type="checkbox"
+              checked={Boolean(ticket.is_large)}
+              disabled={!editable}
+              onChange={(event) => patch({ is_large: event.target.checked })}
+            />
+            <span>Cambio grande</span>
+          </label>
+        )}
         <RepoChecks
           repos={repos}
           chosen={chosenRepos}

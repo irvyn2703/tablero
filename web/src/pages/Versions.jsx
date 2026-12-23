@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { canEdit, messageFrom, ticketKey } from '../lib/format'
+import { isVersionBranch, laneLabel, suggestVersionBranch } from '../lib/route'
 import { ActionButton, Alert, Done, HotfixTape, useFeedback } from '../components/ui'
 
 const UNCATEGORIZED = 'none'
+const LANES = ['hotfix', 'small', 'large']
 
 function catStorageKey(userId, companyId) {
   return `tablero-version-cats:${userId}:${companyId}`
@@ -56,19 +58,24 @@ export function Versions() {
   const [name, setName] = useState('')
   const [starts, setStarts] = useState('')
   const [ends, setEnds] = useState('')
+  const [branch, setBranch] = useState('')
+  const [branchTouched, setBranchTouched] = useState(false)
   const [categoryName, setCategoryName] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [picked, setPicked] = useState({})
   const [error, setError] = useState('')
   const { busy, done, mark, run } = useFeedback()
 
+  const categoryLabel = categories.find((item) => item.id === categoryId)?.name || ''
+  const suggestedBranch = suggestVersionBranch(categoryLabel, name)
+
   async function load() {
     const forUser = userId
     const forCompany = companyId
     const [versionRes, categoryRes, ticketRes] = await Promise.all([
-      supabase.from('versions').select('id, name, category_id, starts_on, ends_on, created_at').eq('company_id', companyId).order('created_at', { ascending: false }),
+      supabase.from('versions').select('id, name, category_id, starts_on, ends_on, branch_name, created_at').eq('company_id', companyId).order('created_at', { ascending: false }),
       supabase.from('version_categories').select('id, name').eq('company_id', companyId).order('name'),
-      supabase.from('ticket_rows').select('id, public_number, title, status_kind, status_name, version_id, rank, parent_id, hotfix').eq('company_id', companyId).order('rank'),
+      supabase.from('ticket_rows').select('id, public_number, title, status_kind, status_name, version_id, rank, parent_id, hotfix, lane, is_large').eq('company_id', companyId).order('rank'),
     ])
     const failed = [versionRes, categoryRes, ticketRes].find((item) => item.error)
     if (failed) setError(messageFrom(failed.error))
@@ -174,20 +181,32 @@ export function Versions() {
         setError('El fin va después del inicio.')
         return false
       }
+      const branchName = (branchTouched ? branch : suggestedBranch).trim()
+      if (!branchName) {
+        setError('La versión lleva el nombre de su rama temporal.')
+        return false
+      }
+      if (!isVersionBranch(branchName)) {
+        setError('La rama temporal no es un nombre de rama válido.')
+        return false
+      }
       const { error: insertError } = await supabase.from('versions').insert({
         company_id: companyId,
         name: name.trim(),
         category_id: categoryId,
         starts_on: starts,
         ends_on: ends,
+        branch_name: branchName,
       })
       if (insertError) {
-        setError(insertError.code === '23505' ? 'Ya existe esa versión en esa categoría.' : messageFrom(insertError))
+        setError(insertError.code === '23505' ? 'Ya existe esa versión o esa rama en esa categoría.' : messageFrom(insertError))
         return false
       }
       setName('')
       setStarts('')
       setEnds('')
+      setBranch('')
+      setBranchTouched(false)
       await load()
     }, 'Versión agregada.')
   }
@@ -265,6 +284,28 @@ export function Versions() {
     }, 'Categoría guardada.')
   }
 
+  function saveBranch(versionId, nextBranch, currentBranch) {
+    const branchName = nextBranch.trim()
+    if (!branchName || branchName === currentBranch) return
+    if (!isVersionBranch(branchName)) {
+      setError('La rama temporal no es un nombre de rama válido.')
+      return
+    }
+    return run(`branch-${versionId}`, async () => {
+      setError('')
+      const { error: updateError } = await supabase
+        .from('versions')
+        .update({ branch_name: branchName })
+        .eq('id', versionId)
+        .eq('company_id', companyId)
+      if (updateError) {
+        setError(updateError.code === '23505' ? 'Ya existe esa rama temporal.' : messageFrom(updateError))
+        return false
+      }
+      await load()
+    }, 'Rama temporal guardada.')
+  }
+
   function removeVersion(versionId) {
     return run(`remove-${versionId}`, async () => {
       setError('')
@@ -305,6 +346,42 @@ export function Versions() {
   ].filter((lane) => lane.key === 'none' ? lane.versions.length : true)
   const visibleLanes = lanes.filter((lane) => pickedCats.length === 0 || pickedCats.includes(lane.key))
   const showCatFilter = categories.length > 0 || versions.some((version) => !version.category_id)
+
+  function renderTicket(ticket) {
+    return (
+      <li key={ticket.id}>
+        <div>
+          <Link to={`/e/${companyId}/t/${ticket.id}`}>
+            <em>{ticketKey(company.ticket_prefix, ticket.public_number)}</em>
+            {ticket.hotfix && <HotfixTape where="key" />}
+            <span>{ticket.title}</span>
+          </Link>
+          {childrenOf(ticket.id).length > 0 && (
+            <p className="release-kids">
+              {childrenOf(ticket.id).map((child) => (
+                <Link key={child.id} to={`/e/${companyId}/t/${child.id}`}>
+                  {child.hotfix && <HotfixTape where="key" />}
+                  {ticketKey(company.ticket_prefix, child.public_number)} {child.status_name}
+                </Link>
+              ))}
+            </p>
+          )}
+        </div>
+        {editable && (
+          <ActionButton
+            name={`out-${ticket.id}`}
+            busy={busy}
+            pending="…"
+            className="text-btn"
+            type="button"
+            onClick={() => takeOut(ticket.id)}
+          >
+            Quitar
+          </ActionButton>
+        )}
+      </li>
+    )
+  }
 
   return (
     <section className="page">
@@ -357,6 +434,18 @@ export function Versions() {
             <label className="field">
               <span>Fin</span>
               <input type="date" value={ends} onChange={(event) => setEnds(event.target.value)} required />
+            </label>
+            <label className="field">
+              <span>Rama temporal</span>
+              <input
+                value={branchTouched ? branch : suggestedBranch}
+                placeholder={suggestedBranch || 'rama-temporal'}
+                maxLength={120}
+                onChange={(event) => {
+                  setBranchTouched(true)
+                  setBranch(event.target.value)
+                }}
+              />
             </label>
             <ActionButton name="add" busy={busy} pending="Agregando…" className="btn" type="submit">
               Agregar
@@ -441,69 +530,59 @@ export function Versions() {
                   <h2>{version.name}</h2>
                   {editable
                     ? (
-                      <div className="release-dates">
+                      <>
+                        <div className="release-dates">
+                          <label className="field">
+                            <span className="quiet">Inicio</span>
+                            <input
+                              type="date"
+                              value={version.starts_on || ''}
+                              onChange={(event) => saveSpan(version, event.target.value, version.ends_on)}
+                            />
+                          </label>
+                          <label className="field">
+                            <span className="quiet">Fin</span>
+                            <input
+                              type="date"
+                              value={version.ends_on || ''}
+                              onChange={(event) => saveSpan(version, version.starts_on, event.target.value)}
+                            />
+                          </label>
+                        </div>
                         <label className="field">
-                          <span className="quiet">Inicio</span>
+                          <span className="quiet">Rama temporal</span>
                           <input
-                            type="date"
-                            value={version.starts_on || ''}
-                            onChange={(event) => saveSpan(version, event.target.value, version.ends_on)}
+                            key={version.branch_name}
+                            defaultValue={version.branch_name}
+                            maxLength={120}
+                            onBlur={(event) => saveBranch(version.id, event.target.value, version.branch_name)}
                           />
                         </label>
-                        <label className="field">
-                          <span className="quiet">Fin</span>
-                          <input
-                            type="date"
-                            value={version.ends_on || ''}
-                            onChange={(event) => saveSpan(version, version.starts_on, event.target.value)}
-                          />
-                        </label>
-                      </div>
+                      </>
                     )
-                    : <p className="release-when">{versionWhen(version)}</p>}
+                    : (
+                      <>
+                        <p className="release-when">{versionWhen(version)}</p>
+                        <p className="quiet">Rama temporal {version.branch_name}</p>
+                      </>
+                    )}
                   <Done name={`dates-${version.id}`} mark={mark}>{done}</Done>
                 </div>
                 <span className="release-count">{count}</span>
               </header>
               {held.length === 0
                 ? <p className="quiet">Mete aquí los tickets que se resolvieron en esta entrega.</p>
-                : (
-                  <ul>
-                    {held.map((ticket) => (
-                      <li key={ticket.id}>
-                        <div>
-                          <Link to={`/e/${companyId}/t/${ticket.id}`}>
-                            <em>{ticketKey(company.ticket_prefix, ticket.public_number)}</em>
-                            {ticket.hotfix && <HotfixTape where="key" />}
-                            <span>{ticket.title}</span>
-                          </Link>
-                          {childrenOf(ticket.id).length > 0 && (
-                            <p className="release-kids">
-                              {childrenOf(ticket.id).map((child) => (
-                                <Link key={child.id} to={`/e/${companyId}/t/${child.id}`}>
-                                  {child.hotfix && <HotfixTape where="key" />}
-                                  {ticketKey(company.ticket_prefix, child.public_number)} {child.status_name}
-                                </Link>
-                              ))}
-                            </p>
-                          )}
-                        </div>
-                        {editable && (
-                          <ActionButton
-                            name={`out-${ticket.id}`}
-                            busy={busy}
-                            pending="…"
-                            className="text-btn"
-                            type="button"
-                            onClick={() => takeOut(ticket.id)}
-                          >
-                            Quitar
-                          </ActionButton>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                : LANES.map((group) => {
+                  const rows = held.filter((ticket) => (ticket.lane || 'small') === group)
+                  return (
+                    <div className="release-split" key={group}>
+                      <p className="kicker">{laneLabel(group)}</p>
+                      {rows.length === 0
+                        ? <p className="quiet">Ninguno.</p>
+                        : <ul>{rows.map(renderTicket)}</ul>}
+                    </div>
+                  )
+                })}
               {editable && (
                 <form className="release-add" onSubmit={(event) => { event.preventDefault(); place(version.id) }}>
                   <label className="field">

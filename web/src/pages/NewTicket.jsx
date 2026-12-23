@@ -25,6 +25,7 @@ export function NewTicket() {
   const [statusId, setStatusId] = useState('')
   const [sprintId, setSprintId] = useState('')
   const [versionId, setVersionId] = useState('')
+  const [isLarge, setIsLarge] = useState(false)
   const [chosenCategories, setChosenCategories] = useState([])
   const [chosenRepos, setChosenRepos] = useState([])
   const [statuses, setStatuses] = useState([])
@@ -107,6 +108,7 @@ export function NewTicket() {
         assignee_id: assigneeId || null,
         sprint_id: sprintId || null,
         version_id: versionId || null,
+        is_large: isLarge,
       }).eq('id', id)
       if (updateError) return updateError
       step.next = 1
@@ -155,6 +157,7 @@ export function NewTicket() {
     setStatusId(first)
     setSprintId('')
     setVersionId('')
+    setIsLarge(false)
     setChosenCategories([])
     setChosenRepos([])
     setMadeId('')
@@ -286,6 +289,15 @@ export function NewTicket() {
             onChange={setVersionId}
           />
         </div>
+        <label className="check-row" style={{ marginTop: '0.8rem' }}>
+          <input
+            type="checkbox"
+            checked={isLarge}
+            disabled={Boolean(busy)}
+            onChange={(event) => setIsLarge(event.target.checked)}
+          />
+          <span>Cambio grande</span>
+        </label>
         <RepoChecks
           repos={repos}
           chosen={chosenRepos}
