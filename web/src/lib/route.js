@@ -1,3 +1,16 @@
+export function isVersionBranch(name) {
+  const value = String(name || '')
+  return /^[A-Za-z0-9._/-]+$/.test(value)
+    && !value.startsWith('/')
+    && !value.endsWith('/')
+    && !value.endsWith('.')
+    && !value.startsWith('.')
+    && !value.includes('//')
+    && !value.includes('..')
+    && !value.includes('/.')
+    && !value.endsWith('.lock')
+}
+
 export function ticketLane({ hotfix, large }) {
   if (hotfix) return 'hotfix'
   if (large) return 'large'

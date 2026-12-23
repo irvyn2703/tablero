@@ -1,6 +1,6 @@
 begin;
 
-select plan(107);
+select plan(110);
 
 insert into public.companies (name, slug)
 values ('Acme', 'acme')
@@ -994,6 +994,30 @@ select throws_ok(
   'el hijo no lleva sprint'
 );
 
+update public.tickets
+set hotfix = true
+where id = :'child_a'::uuid;
+
+select is(
+  (
+    select from_branch
+    from public.ticket_rows
+    where id = :'child_a'::uuid
+  ),
+  'main',
+  'un hijo hot-fix nace de main'
+);
+
+select is(
+  (
+    select lane
+    from public.ticket_rows
+    where id = :'child_a'::uuid
+  ),
+  'hotfix',
+  'el hot-fix del hijo cambia su carril'
+);
+
 select throws_ok(
   format(
     $sql$select private.delete_ticket_row(%L::uuid)$sql$,
@@ -1181,6 +1205,26 @@ select is(
   1,
   'el padre avisa cuando un hijo lo adelanta'
 );
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+select is(
+  (
+    select from_branch
+    from public.ticket_rows
+    where company_id = :'company_id'::uuid
+      and title = 'Ver el cupo'
+  ),
+  'main',
+  'un miembro lee de dónde nace la rama'
+);
+
+reset role;
 
 select * from finish();
 

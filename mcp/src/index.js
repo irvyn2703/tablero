@@ -106,7 +106,7 @@ server.tool(
 
 server.tool(
   'inbox',
-  'Lee los tickets de un estado y el catálogo de repos de la empresa. status es el nombre o un pedazo, por ejemplo revisión o asignación de prioridad. Si lo omites, lee el primero del flujo. Cada repo trae fromBranch, de donde nace la rama, y pullBranch, a donde apunta el pull.',
+  'Lee los tickets de un estado y el catálogo de repos de la empresa. status es el nombre o un pedazo, por ejemplo revisión o asignación de prioridad. Si lo omites, lee el primero del flujo. catalog son los que se pueden marcar. Cada ticket trae fromBranch, pullBranch, lane, versionBranch y las ramas de conciliación. tickets trae el reporte, si es Ticket o Requerimiento, los repos ya marcados y los nombres de archivos.',
   { status: z.string().optional() },
   async ({ status }) => call('agent_inbox', { p_status: status ?? null }),
 )

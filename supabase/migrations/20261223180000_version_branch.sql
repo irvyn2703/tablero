@@ -102,6 +102,7 @@ alter table public.versions
     branch_name = btrim(branch_name)
     and char_length(branch_name) between 1 and 120
     and branch_name ~ '^[A-Za-z0-9._/-]+$'
+    and branch_name !~ '(^/|/$|//|\.\.|/\.|^\.|@$|@\{|\\|\.lock$)'
   );
 
 create unique index versions_company_branch_idx
@@ -126,9 +127,10 @@ stable
 security definer
 set search_path = ''
 as $$
-  select t.hotfix
+  select coalesce(t.hotfix, false) or coalesce(p.hotfix, false)
   from public.tickets t
-  where t.id = private.route_ticket_id(p_ticket);
+  left join public.tickets p on p.id = t.parent_id
+  where t.id = p_ticket;
 $$;
 
 create or replace function private.ticket_lane(p_ticket uuid)
@@ -173,19 +175,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce(
-    (
-      select r.default_branch
-      from public.ticket_repos tr
-      join public.repos r
-        on r.company_id = tr.company_id
-       and r.id = tr.repo_id
-      where tr.ticket_id = p_ticket
-      order by r.github_full_name, r.default_branch
-      limit 1
-    ),
-    'develop'
-  );
+  select 'develop'::text;
 $$;
 
 create or replace function private.ticket_repo_cards(p_ticket uuid)
@@ -199,7 +189,7 @@ as $$
     private.repo_card(
       r.github_full_name,
       private.ticket_from_branch(p_ticket),
-      r.default_branch
+      'develop'
     )
     order by r.github_full_name, r.default_branch
   ), '[]'::jsonb)
@@ -924,7 +914,8 @@ $$;
 revoke all on function private.branch_slug(text) from public, anon, authenticated;
 revoke all on function private.suggest_version_branch(text, text) from public, anon, authenticated;
 revoke all on function private.fill_version_branch() from public, anon, authenticated;
-revoke all on function private.ticket_from_branch(uuid) from public, anon, authenticated;
+revoke all on function private.ticket_from_branch(uuid) from public, anon;
+grant execute on function private.ticket_from_branch(uuid) to authenticated;
 revoke all on function private.ticket_pull_branch(uuid) from public, anon, authenticated;
 revoke all on function private.ticket_repo_cards(uuid) from public, anon, authenticated;
 revoke all on function private.ticket_route(uuid) from public, anon, authenticated;

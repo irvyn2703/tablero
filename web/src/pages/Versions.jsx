@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { canEdit, messageFrom, ticketKey } from '../lib/format'
-import { laneLabel, suggestVersionBranch } from '../lib/route'
+import { isVersionBranch, laneLabel, suggestVersionBranch } from '../lib/route'
 import { ActionButton, Alert, Done, HotfixTape, useFeedback } from '../components/ui'
 
 const UNCATEGORIZED = 'none'
@@ -186,8 +186,8 @@ export function Versions() {
         setError('La versión lleva el nombre de su rama temporal.')
         return false
       }
-      if (!/^[A-Za-z0-9._/-]+$/.test(branchName)) {
-        setError('La rama temporal solo lleva letras, números, punto, guion o diagonal.')
+      if (!isVersionBranch(branchName)) {
+        setError('La rama temporal no es un nombre de rama válido.')
         return false
       }
       const { error: insertError } = await supabase.from('versions').insert({
@@ -287,8 +287,8 @@ export function Versions() {
   function saveBranch(versionId, nextBranch, currentBranch) {
     const branchName = nextBranch.trim()
     if (!branchName || branchName === currentBranch) return
-    if (!/^[A-Za-z0-9._/-]+$/.test(branchName)) {
-      setError('La rama temporal solo lleva letras, números, punto, guion o diagonal.')
+    if (!isVersionBranch(branchName)) {
+      setError('La rama temporal no es un nombre de rama válido.')
       return
     }
     return run(`branch-${versionId}`, async () => {
